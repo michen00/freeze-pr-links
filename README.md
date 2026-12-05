@@ -3,6 +3,7 @@
 [![Build Status](https://img.shields.io/github/actions/workflow/status/michen00/freeze-pr-links/CI.yml?branch=main&style=plastic)](https://github.com/michen00/freeze-pr-links/actions/workflows/CI.yml)
 [![Coverage](https://img.shields.io/codecov/c/github/michen00/freeze-pr-links?style=plastic)](https://codecov.io/gh/michen00/freeze-pr-links)
 [![Release](https://img.shields.io/github/v/release/michen00/freeze-pr-links?style=plastic)](https://github.com/michen00/freeze-pr-links/releases)
+[![GitHub Marketplace](https://img.shields.io/badge/Marketplace-Freeze%20PR%20links-blue?logo=github&style=plastic)](https://github.com/marketplace/actions/freeze-pr-links)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=plastic)](CONTRIBUTING.md)
 [![License](https://img.shields.io/github/license/michen00/freeze-pr-links?style=plastic)](LICENSE)
 
