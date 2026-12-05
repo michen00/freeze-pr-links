@@ -27,3 +27,8 @@
 # the release scripts and their tests.
 !scripts/release/
 !tests/release/
+
+# The Python template above ignores every `lib/` directory. This one holds the
+# shell helpers.
+!scripts/lib/
+!scripts/lib/**

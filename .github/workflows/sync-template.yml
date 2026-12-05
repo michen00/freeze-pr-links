@@ -42,6 +42,7 @@ jobs:
                 - .prettierignore
                 - .prettierrc
                 - .yamllint
+                - scripts/concat-gitignores.sh
                 - tombi.toml
           github-token: ${{ github.token }}
           fail-on-error: 'true'
