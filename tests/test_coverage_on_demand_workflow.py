@@ -10,8 +10,8 @@ default an edit could quietly undo.
 
 What does need pinning is the split this workflow introduces: `measure`
 checks out the pull request's own code under `contents: read` alone, and
-`comment` is the only job holding `pull-requests: write`, and it never checks
-out anything but this workflow's own script. Folding the two together would
+`comment` holds `pull-requests: write`, and it never checks out anything
+but this workflow's own script. Folding the two together would
 run pull-request-authored code beside a token that can write to the
 conversation -- the same risk ci.yml's own split (against coverage-comment.yml)
 exists to avoid, and the one thing about this workflow most likely to be
