@@ -162,5 +162,4 @@ filter_commits = false
 
 # Not the moving major tags (v1, v2), which share the latest release's commit.
 tag_pattern = '^v[0-9]+\.[0-9]+\.[0-9]+$'
-topo_order = true
 sort_commits = 'newest'
