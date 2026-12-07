@@ -82,7 +82,7 @@ repos:
       - id: shfmt
   # pyproject-fmt owns pyproject.toml; tombi.toml keeps tombi's formatter off it.
   - repo: https://github.com/tox-dev/pyproject-fmt
-    rev: v2.31.2
+    rev: v2.31.3
     hooks:
       - id: pyproject-fmt
   - repo: https://github.com/tombi-toml/tombi-pre-commit
@@ -146,7 +146,7 @@ repos:
 
   # static type analysis
   - repo: https://github.com/astral-sh/ty-pre-commit
-    rev: v0.0.108
+    rev: v0.0.114
     hooks:
       - id: ty
         # --all-groups because default-groups is empty and the tests need their imports;
@@ -177,7 +177,7 @@ repos:
       - id: validate-pyproject
         additional_dependencies: ['validate-pyproject-schema-store[all]']
   - repo: https://github.com/python-jsonschema/check-jsonschema
-    rev: 0.39.0
+    rev: 0.40.0
     hooks:
       - id: check-dependabot
       - id: check-github-workflows
