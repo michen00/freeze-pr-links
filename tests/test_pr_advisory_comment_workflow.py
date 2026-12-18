@@ -9,6 +9,7 @@ The workflow cannot be exercised before it merges -- `workflow_run` only fires f
 default branch's copy -- so these tests are the only pre-merge evidence there is.
 """
 
+import re
 from pathlib import Path
 
 import yaml
@@ -18,7 +19,8 @@ _PATH = _ROOT / '.github/workflows/pr-advisory-comment.yml'
 _WORKFLOW = yaml.safe_load(_PATH.read_text(encoding='utf-8'))
 _JOB = _WORKFLOW['jobs']['comment']
 _GATE_NAME = 'PR mechanical checks'
-_COMMENT = 'michen00/pr-checks/comment@db89b15bfdb59cf850f498b56d9e3aaba0b2c005'
+# Any full commit SHA: Dependabot moves the pin, and a tag or branch would not hold it.
+_COMMENT = re.compile(r'michen00/pr-checks/comment@[0-9a-f]{40}')
 
 
 def test_it_runs_on_the_gates_completion() -> None:
@@ -64,7 +66,7 @@ def test_it_runs_only_the_pinned_comment_action() -> None:
     """
     (step,) = _JOB['steps']
 
-    assert step['uses'] == _COMMENT
+    assert _COMMENT.fullmatch(step['uses'])
     assert step['with'] == {'marker': '<!-- pr-mechanical-checks:findings -->'}
 
 
