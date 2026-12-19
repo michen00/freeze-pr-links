@@ -10,6 +10,7 @@ running the gate's own shell, because that is where the decision actually lives.
 """
 
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -23,7 +24,8 @@ _WORKFLOW = yaml.safe_load(
 _JOB = _WORKFLOW['jobs']['checks']
 _STEPS = {step['id']: step for step in _JOB['steps'] if 'id' in step}
 _GATE = _JOB['steps'][-1]
-_PR_CHECKS = 'michen00/pr-checks@db89b15bfdb59cf850f498b56d9e3aaba0b2c005'
+# Any full commit SHA: Dependabot moves the pin, and a tag or branch would not hold it.
+_PR_CHECKS = re.compile(r'michen00/pr-checks@[0-9a-f]{40}')
 # pr-checks uploads this folder for the comment; it is the action's own at that pin.
 _FINDINGS_DIR = '${{ runner.temp }}/pr-checks-findings'
 
@@ -53,7 +55,7 @@ def test_the_title_and_body_are_checked_by_pr_checks() -> None:
     """The action is pinned to a commit, and uploads its findings for the comment."""
     step = _STEPS['pr']
 
-    assert step['uses'] == _PR_CHECKS
+    assert _PR_CHECKS.fullmatch(step['uses'])
     assert 'upload-findings' not in step['with']
     assert step['with']['max-length'] == '${{ env.SUBJECT_MAX_LENGTH }}'
 
