@@ -42,6 +42,6 @@ jobs:
     steps:
       # The marker this repository's comments already start with, so the comment on an
       # open pull request is edited rather than left behind.
-      - uses: michen00/pr-checks/comment@db89b15bfdb59cf850f498b56d9e3aaba0b2c005 # v0.1.0
+      - uses: michen00/pr-checks/comment@79cb9a35cd4ecd3ae5660471d2e950d892e4a888 # v0.5.4
         with:
           marker: '<!-- pr-mechanical-checks:findings -->'
