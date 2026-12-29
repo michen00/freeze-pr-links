@@ -128,6 +128,8 @@ commit_preprocessors = [
 ]
 
 commit_parsers = [
+  # #98 changes only a developer script.
+  { sha = '1a3a69e3b02cc3628376913884a103d40dc612ad', skip = true },
   { message = "^\\d+\\.\\d+\\.\\d+$", skip = true },
   { message = "^chore\\(release\\): prepare for", skip = true },
   { message = "^chore\\(deps.*\\)", skip = true },
