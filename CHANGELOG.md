@@ -6,6 +6,16 @@ All notable changes will be documented in this file. See [conventional commits](
 
 The format is based on [Keep a Changelog](https://keepachangelog.com) and this project adheres to [Semantic Versioning](https://semver.org).
 
+## [0.1.3](https://github.com/michen00/freeze-pr-links/compare/v0.1.2..v0.1.3) - 2026-12-29
+
+### 🐛 Fixes
+
+- **(scripts)** resolve new shellcheck warnings ([#98](https://github.com/michen00/freeze-pr-links/issues/98)) - ([1a3a69e](https://github.com/michen00/freeze-pr-links/commit/1a3a69e3b02cc3628376913884a103d40dc612ad)) - [@michen00](https://github.com/michen00)
+
+### 👥 Contributors
+
+- [@michen00](https://github.com/michen00) | [Michael I Chen](mailto:michen00.github@gmail.com)
+
 ## [0.1.2](https://github.com/michen00/freeze-pr-links/compare/v0.1.1..v0.1.2) - 2026-11-14
 
 ### 🐛 Fixes
