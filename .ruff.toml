@@ -44,7 +44,11 @@ ignore = [
 ]
 
 # The google convention turns D401 (imperative mood) off; the constitution wants it.
-extend-select = ['D401']
+# DOC502 rejects a `Raises:` entry for an exception that the function's own body does
+# not raise. It is a preview rule, and explicit-preview-rules keeps the others off.
+preview = true
+explicit-preview-rules = true
+extend-select = ['D401', 'DOC502']
 fixable = ['ALL']
 unfixable = []
 dummy-variable-rgx = '^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$'
