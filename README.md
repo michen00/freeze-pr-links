@@ -40,6 +40,8 @@ jobs:
 
 To freeze a pull request that merged before the workflow existed, add a `workflow_dispatch` trigger with a `pr_number` input, let the job's `if:` also accept `github.event_name == 'workflow_dispatch'`, and pass the number as `pr-number: ${{ github.event.pull_request.number || inputs.pr_number }}`. This repository's own [workflow](.github/workflows/freeze-pr-links.yml) does that.
 
+The action needs `bash`, `jq` and `gh` on the runner, which GitHub-hosted Ubuntu and macOS runners have. It sets up Python 3.13 itself, so give it a job of its own.
+
 ### Pull requests closed without merging
 
 GitHub can [delete a branch automatically](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-the-automatic-deletion-of-branches) when its pull request merges, but not when the pull request is closed without merging. The links then work until someone deletes the branch. To freeze them before that, add the manual trigger described above, and turn on `include-unmerged` for manual runs:
@@ -50,11 +52,9 @@ GitHub can [delete a branch automatically](https://docs.github.com/en/repositori
           include-unmerged: ${{ github.event_name == 'workflow_dispatch' }}
 ```
 
-Before you delete the branch, run the workflow with the pull request's number, from the Actions tab or with `gh workflow run freeze-pr-links.yml -f pr_number=123`.
+Before deleting the branch, start the workflow with the pull request's number from the Actions tab, or with `gh workflow run freeze-pr-links.yml -f pr_number=123`.
 
 Turn on `include-unmerged` only for manual runs, so that closing a pull request without merging does not freeze its links. The pull request can still be reopened and get more commits, and a frozen link would go on naming the old commit, because the action does not change a link that names a commit.
-
-The action needs `bash`, `jq` and `gh` on the runner, which GitHub-hosted Ubuntu and macOS runners have. It sets up Python 3.13 itself, so give it a job of its own.
 
 ### Inputs
 
