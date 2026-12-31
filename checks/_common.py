@@ -147,9 +147,12 @@ class Findings:
             self._publish('warning', f'could not record {label} to {path}: {error}')
 
     def emit(self, ok_message: str) -> int:
-        """Print and record the findings, and return an exit code: 0 unless one blocks.
+        """Print and record the findings.
 
         Recording writes the files PR_WARNINGS_FILE and PR_ERRORS_FILE name, when set.
+
+        Returns:
+            An exit code, which is 0 unless a finding blocks.
         """
         publish = self._publish
         for warning in self.warnings:
@@ -233,6 +236,9 @@ def check_subject(
     These are the rules that govern every subject, a commit's as much as a title's. A
     title and a commit subject answer to one maximum, resolved by subject_max_length,
     and with the length unchecked every other rule still applies.
+
+    Returns:
+        An error for each broken rule, and a warning for what only looks wrong.
     """
     found = Findings()
     maximum = subject_max_length(max_length)

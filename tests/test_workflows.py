@@ -163,7 +163,8 @@ def _disarm(
     with jq, so the test exercises the filter, and fails that read when ``view`` is
     None. It answers `gh pr merge` with the exit status ``merge_status``.
 
-    Returns the finished step and the gh calls it made.
+    Returns:
+        The finished step, and the `gh` calls that it made.
     """
     step = _steps(_load('bot-automerge.yml'), 'bot-automerge')[
         'Disarm auto-merge unless this run vouched for the head'
@@ -337,7 +338,8 @@ def _provenance(
     reports. The stub lists ``pushes`` as the branch's push history, newest first, by
     default Dependabot creating the branch at that head.
 
-    Returns the finished step, the outputs it wrote, and the logins it looked up.
+    Returns:
+        The finished step, the outputs that it wrote, and the logins that it looked up.
     """
     step = _steps(_load('bot-automerge.yml'), 'bot-automerge')[
         'Verify every commit was created by GitHub'
@@ -428,7 +430,8 @@ def _provenance(
 def _run_provenance(tmp_path: Path, repo: Path) -> tuple[str, str, list[str]]:
     """Run the provenance step, which must succeed, on ``repo``'s branch.
 
-    Returns `trusted`, the step's log, and the logins it looked up.
+    Returns:
+        The `trusted` output, the step's log, and the logins that it looked up.
     """
     result, outputs, looked_up = _provenance(tmp_path, repo)
     assert result.returncode == 0, result.stderr

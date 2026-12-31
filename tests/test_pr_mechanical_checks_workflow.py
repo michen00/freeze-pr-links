@@ -35,6 +35,9 @@ def _run_gate(*, pr: str, commits: str) -> subprocess.CompletedProcess[str]:
 
     `env` is replaced rather than extended so a variable the gate reads but the
     workflow forgot to pass cannot be satisfied by one set in the surrounding shell.
+
+    Returns:
+        The finished step, whatever its exit status.
     """
     return subprocess.run(
         ['bash', '-c', _GATE['run']],
