@@ -29,6 +29,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
+from urllib.parse import quote
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping, Sequence
@@ -42,8 +43,10 @@ __all__ = (
     'render_report',
 )
 
-_HUNK_RE = re.compile(r'^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@')
-_NEW_FILE_RE = re.compile(r'^\+\+\+ b/(.+)$')
+_HUNK_RE = re.compile(r'^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@')
+# `+++ /dev/null`, which heads a deleted file, has no `b/`. Git quotes a path that has
+# special characters, and adds a tab after one that has a space.
+_NEW_FILE_RE = re.compile(r'^\+\+\+ ("?)(?:b/)?(.+?)\1\t?$')
 
 # Ranked repository-wide files beyond this many are not worth a reader's scroll.
 _WORST_FILE_COUNT = 12
@@ -55,25 +58,50 @@ _WORST_FILE_COUNT = 12
 _EXECUTABLE_SUFFIXES = ('.py',)
 
 
+def _unquote(path: str) -> str:
+    r"""Undo the escapes in a path that git quoted.
+
+    Each octal escape stands for one byte of the path's UTF-8, not for a character.
+
+    Returns:
+        The path itself: `naïve.py` for `na\303\257ve.py`.
+    """
+    as_bytes = path.encode().decode('unicode_escape').encode('latin-1')
+    return as_bytes.decode('utf-8', errors='replace')
+
+
 def parse_changed_lines(diff_text: str) -> dict[str, set[int]]:
     """Return each file's added or modified line numbers, from a zero-context diff.
 
-    Reads only ``+++`` and ``@@`` lines, so it is indifferent to the diff's own
-    content -- including a hunk body that itself contains lines shaped like a
-    diff header, which a content-sensitive parser could mistake for one.
+    Reads only ``+++`` and ``@@`` lines, and skips each hunk's body by the
+    counts in its header, so a changed line shaped like a diff header is not
+    mistaken for one. Only a newline ends a line, as in git; ``str.splitlines``
+    would also split on a form feed inside one.
     """
     by_file: dict[str, set[int]] = {}
     current: str | None = None
+    body = 0  # lines of the current hunk's body not yet skipped
     match_new_file = _NEW_FILE_RE.match
     match_hunk = _HUNK_RE.match
-    for line in diff_text.splitlines():
-        if new_file := match_new_file(line):
-            current = None if new_file.group(1) == '/dev/null' else new_file.group(1)
+    for line in diff_text.split('\n'):
+        if body and line[:1] in ('+', '-', '\\'):
+            # The counts leave out a `\ No newline at end of file` marker.
+            if line[:1] != '\\':
+                body -= 1
             continue
-        if (hunk := match_hunk(line)) and current is not None:
-            start = int(hunk.group(1))
-            count = 1 if hunk.group(2) is None else int(hunk.group(2))
-            if count == 0:
+        body = 0
+        if new_file := match_new_file(line):
+            quoted, path = new_file.groups()
+            if quoted:
+                path = _unquote(path)
+            current = None if path == '/dev/null' else path
+            continue
+        if hunk := match_hunk(line):
+            old_count, start, count = (
+                1 if group is None else int(group) for group in hunk.groups()
+            )
+            body = old_count + count
+            if current is None or count == 0:
                 continue  # a pure deletion touches no line on the new side
             by_file.setdefault(current, set()).update(range(start, start + count))
     return by_file
@@ -153,7 +181,7 @@ def _blob_url(repo: str, ref: str, path: str, anchor: str = '') -> str:
     one to the head SHA once this pull request merges. Duplicating that here
     would build a second, competing pinning mechanism for no benefit.
     """
-    return f'https://github.com/{repo}/blob/{ref}/{path}{anchor}'
+    return f'https://github.com/{repo}/blob/{ref}/{quote(path)}{anchor}'
 
 
 def _file_link(repo: str, ref: str, path: str) -> str:
@@ -370,7 +398,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     diff: DiffCoverage | None = None
     if args.diff_file:
         try:
-            diff_text = Path(args.diff_file).read_text(encoding='utf-8')
+            # Text mode would end a line at a carriage return. A byte that is not UTF-8
+            # is a changed file's content, which the parser skips.
+            diff_text = Path(args.diff_file).read_bytes().decode(errors='replace')
         except OSError as error:
             print(
                 f'coverage_diff_report: could not read {args.diff_file}: {error}',

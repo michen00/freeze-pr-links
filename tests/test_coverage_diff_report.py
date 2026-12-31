@@ -15,6 +15,8 @@ from __future__ import annotations
 import json
 import typing
 
+import pytest
+
 from scripts.coverage_diff_report import (
     DiffCoverage,
     diff_coverage,
@@ -25,8 +27,6 @@ from scripts.coverage_diff_report import (
 
 if typing.TYPE_CHECKING:
     from pathlib import Path
-
-    import pytest
 
 # -- parse_changed_lines --
 
@@ -71,6 +71,45 @@ def test_two_files_are_reported_separately() -> None:
         'diff --git a/b.py b/b.py\n+++ b/b.py\n@@ -1 +1 @@\n'
     )
     assert parse_changed_lines(diff) == {'a.py': {1}, 'b.py': {1}}
+
+
+@pytest.mark.parametrize(
+    'hunk',
+    (
+        '@@ -0,0 +1,2 @@\n+x\n+++ b/g.py\n',
+        '@@ -1 +1,2 @@\n-x\n\\ No newline at end of file\n+x\n+++ b/g.py\n',
+        '@@ -0,0 +1,2 @@\n+x\n+y\f+++ b/g.py\n',
+    ),
+    ids=('added line', 'after a no-newline marker', 'after a form feed'),
+)
+def test_a_changed_line_shaped_like_a_file_header_is_content(hunk: str) -> None:
+    """An added line whose text starts `++ ` reads `+++ ...` in the diff.
+
+    Taken for a header, it would end f.py, and line 9 would be credited to g.py.
+    A form feed ends a line for `str.splitlines`, but not for git.
+    """
+    diff = f'+++ b/f.py\n{hunk}@@ -8,0 +9 @@\n+z\n+++ b/h.py\n@@ -1 +1 @@\n-a\n+b\n'
+    assert parse_changed_lines(diff) == {'f.py': {1, 2, 9}, 'h.py': {1}}
+
+
+@pytest.mark.parametrize(
+    ('written', 'path'),
+    (
+        ('b/my tool.py\t', 'my tool.py'),
+        ('"b/na\\303\\257ve.py"', 'naïve.py'),
+        ('"b/na\\303\\257ve tool.py"\t', 'naïve tool.py'),
+        ('"b/a\\\\b \\"c\\".py"\t', 'a\\b "c".py'),
+    ),
+)
+def test_a_path_is_read_back_from_the_way_git_writes_it(
+    written: str, path: str
+) -> None:
+    """Git ends a path that has a space with a tab, and quotes special characters.
+
+    Kept as written, either one would match no file that coverage.py measured.
+    """
+    diff = f'+++ {written}\n@@ -1 +1 @@\n-a\n+b\n+++ b/f.py\n@@ -8,0 +9 @@\n+x\n'
+    assert parse_changed_lines(diff) == {path: {1}, 'f.py': {9}}
 
 
 # -- diff_coverage --
@@ -257,6 +296,15 @@ def test_a_file_link_is_a_plain_branch_relative_link() -> None:
     assert 'https://github.com/o/r/blob/my-branch/pkg/a.py#L3' in report
 
 
+def test_a_link_encodes_a_path_that_has_a_space() -> None:
+    """Markdown ends a link's target at a space, so the link would not render."""
+    coverage = {**COVERAGE, 'files': {'my tool.py': COVERAGE['files']['pkg/a.py']}}
+    diff = diff_coverage({'my tool.py': {3}}, coverage)
+    report = render_report(coverage, diff, repo='o/r', ref='feat')
+    url = 'https://github.com/o/r/blob/feat/my%20tool.py'
+    assert f'- [`my tool.py`]({url}): [L3]({url}#L3)\n' in report
+
+
 def test_uncovered_lines_are_one_item_per_file_labeled_by_line() -> None:
     """Each file is one list item, and each link is labeled with what it opens.
 
@@ -358,6 +406,42 @@ def test_the_cli_renders_a_report_with_a_diff_file(
     written = out.read_text(encoding='utf-8')
     assert 'changed lines covered' in written
     assert written in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    'added',
+    (b'x\xff', b'x\r@@ -0,0 +4 @@'),
+    ids=('a byte that is not UTF-8', 'a carriage return'),
+)
+def test_the_cli_reads_a_diff_of_any_content(tmp_path: Path, added: bytes) -> None:
+    """A diff carries each file's own bytes, and only a newline ends its lines.
+
+    A carriage return read as a line's end would add line 4 to the count here.
+    """
+    coverage_json = _write_coverage_json(tmp_path)
+    diff_file = tmp_path / 'diff.txt'
+    diff_file.write_bytes(
+        b'+++ b/pkg/a.py\n@@ -0,0 +1 @@\n+' + added + b'\n@@ -1,0 +3 @@\n+y\n'
+    )
+    out = tmp_path / 'report.md'
+
+    code = main(
+        [
+            '--coverage-json',
+            str(coverage_json),
+            '--diff-file',
+            str(diff_file),
+            '--repo',
+            'o/r',
+            '--ref',
+            'feat',
+            '--out',
+            str(out),
+        ]
+    )
+
+    assert code == 0
+    assert '**1/2 changed lines covered' in out.read_text(encoding='utf-8')
 
 
 def test_the_cli_renders_repo_totals_with_no_diff_file(tmp_path: Path) -> None:
