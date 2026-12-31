@@ -50,7 +50,7 @@ GitHub's automatic deletion covers only the branches of merged pull requests. A 
           include-unmerged: ${{ github.event_name == 'workflow_dispatch' }}
 ```
 
-Before deleting the branch, start the workflow with the pull request's number, from the Actions tab or with `gh workflow run freeze-pr-links.yml -f pr_number=123`.
+Before deleting the branch, start the workflow with the pull request's number from the Actions tab, or with `gh workflow run freeze-pr-links.yml -f pr_number=123`.
 
 Leave the setting off for the run that a close starts. If the pull request is reopened and gets more commits, frozen links keep naming the old commit, because the action does not change a link that names a commit.
 
