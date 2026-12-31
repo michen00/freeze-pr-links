@@ -2,9 +2,10 @@
 
 Each test reads a workflow definition, or runs one step of it against a stub `gh` and
 throwaway git repositories, and pins one property that a later edit could remove
-without any other check failing: who may write, what a privileged job checks out, what
-auto-merge waits for and which commits it trusts, and what tests a release once it is
-published. The no-interpolation rule is in test_workflow_injection.py.
+without any other check failing: who may write, what a privileged job checks out, which
+pull requests the action freezes, what auto-merge waits for and which commits it trusts,
+and what tests a release once it is published. The no-interpolation rule is in
+test_workflow_injection.py.
 """
 
 import json
@@ -927,7 +928,7 @@ def _resolve(
 def test_the_action_freezes_an_unmerged_pull_request_only_when_told_to(
     tmp_path: Path, state: str, include_unmerged: str, should_run: str
 ) -> None:
-    """`include-unmerged` adds closed pull requests, and never an open one."""
+    """A closed pull request needs `include-unmerged`; an open one is never frozen."""
     result, outputs = _resolve(tmp_path, state=state, include_unmerged=include_unmerged)
 
     assert result.returncode == 0, result.stderr
@@ -935,7 +936,7 @@ def test_the_action_freezes_an_unmerged_pull_request_only_when_told_to(
 
 
 def test_a_closed_pull_request_into_another_branch_is_skipped(tmp_path: Path) -> None:
-    """`include-unmerged` does not widen which base branch the action accepts."""
+    """`include-unmerged` does not change which base branch the action accepts."""
     result, outputs = _resolve(
         tmp_path, state='CLOSED', include_unmerged='true', base='release'
     )
@@ -948,7 +949,7 @@ def test_a_closed_pull_request_into_another_branch_is_skipped(tmp_path: Path) ->
 def test_an_include_unmerged_that_is_not_true_or_false_fails(
     tmp_path: Path, value: str
 ) -> None:
-    """A misspelled setting stops the run instead of reading as off."""
+    """Any other value stops the run instead of reading as off."""
     result, outputs = _resolve(tmp_path, state='CLOSED', include_unmerged=value)
 
     assert result.returncode != 0
@@ -965,7 +966,7 @@ def test_the_action_excludes_unmerged_pull_requests_by_default() -> None:
 
 
 def test_the_link_freeze_accepts_an_unmerged_pull_request_only_by_dispatch() -> None:
-    """Closing a pull request freezes nothing, so reopening it finds live links."""
+    """A pull request closed without merging keeps its links, in case it is reopened."""
     freeze = _load('freeze-pr-links.yml')['jobs']['freeze']
     assert ' '.join(freeze['if'].split()) == (
         "github.event_name == 'workflow_dispatch' "
