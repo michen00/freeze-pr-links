@@ -254,14 +254,41 @@ def test_the_commit_check_reads_the_range_from_git(
     assert check_commit_messages.main(['HEAD~3..HEAD']) == 1
 
 
-def test_the_commit_check_reports_a_bad_range(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize('character', ('\x1f', '\x0c', '\r', '\x85', '\u2028'))
+def test_the_commit_check_reads_a_whole_field_at_a_time(
+    character: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """A range git cannot resolve exits 2 rather than passing."""
+    """Git keeps these characters in a name or a subject, so the row parse must too.
+
+    The length in the error counts both halves of the subject. The commit beside it
+    draws no error.
+    """
+    _isolate_git(monkeypatch)
+    monkeypatch.delenv('GITHUB_ACTIONS', raising=False)
+    subprocess.run(['git', 'init', '--quiet'], cwd=tmp_path, check=True)
+    _commit(tmp_path, 'A Human', 'chore: start')
+    subject = f'fix: {"a" * 25}{character}{"b" * 25}'  # 56 chars
+    _commit(tmp_path, f'A{character}Human', subject)
+    _commit(tmp_path, 'A Human', 'docs: describe the layout')
+    monkeypatch.chdir(tmp_path)
+
+    assert check_commit_messages.main(['HEAD~2..HEAD']) == 1
+    (error,) = capsys.readouterr().err.splitlines()
+    assert error.endswith(': 56 chars exceeds hard max 50')
+
+
+def test_the_commit_check_reports_a_bad_range(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A range git cannot resolve exits 2 with git's own message."""
     _isolate_git(monkeypatch)
     subprocess.run(['git', 'init', '--quiet'], cwd=tmp_path, check=True)
     monkeypatch.chdir(tmp_path)
     assert check_commit_messages.main(['no-such-ref..HEAD']) == 2
+    assert capsys.readouterr().err.startswith('error: git log failed: fatal: ')
 
 
 def test_the_maximum_reaches_every_commit() -> None:
@@ -307,6 +334,18 @@ def test_a_warning_becomes_an_annotation_under_actions(
     assert (
         capsys.readouterr().out
         == '::warning::title: advice\ntitle OK (with warnings)\n'
+    )
+
+
+def test_an_annotation_escapes_what_would_end_its_message(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A finding quotes its input, which must not start a command of its own."""
+    monkeypatch.setenv('GITHUB_ACTIONS', 'true')
+    code = Findings(errors=['title: 50%0A\r::error::a\n::error::b']).emit('title OK')
+    assert code == 1
+    assert capsys.readouterr().out == (
+        '::error::title: 50%250A%0D::error::a%0A::error::b\n'
     )
 
 
