@@ -9,15 +9,13 @@ specific true number there is: how many of *this changeset's* lines a test
 actually touched.
 
 Nothing here fails on a coverage number. There is no threshold and no
-ratchet -- see the reasoning already recorded in pyproject.toml -- so this
-module only ever renders; a caller decides separately whether to fail on a
-missing input file.
+ratchet, so this module only ever renders; a caller decides separately
+whether to fail on a missing input file.
 
 Every function here takes plain data and returns plain data. No subprocess,
 no ``gh``, no filesystem access beyond what the thin CLI at the bottom reads
-and writes -- the same split ``scripts/freeze_pr_links.py`` uses, so this can
-be tested by calling it directly and so the workflow that runs it owns every
-external call.
+and writes, so this can be tested by calling it directly and so the workflow
+that runs it owns every external call.
 """
 
 from __future__ import annotations
@@ -176,10 +174,10 @@ def diff_coverage(
 def _blob_url(repo: str, ref: str, path: str, anchor: str = '') -> str:
     """Return a plain head-branch URL.
 
-    Deliberately not pinned to a commit: `.steering/pr-conventions.md` writes
-    the branch form regardless, and `pr-link-freeze` rewrites any surviving
-    one to the head SHA once this pull request merges. Duplicating that here
-    would build a second, competing pinning mechanism for no benefit.
+    Deliberately not pinned to a commit: this repository's own action
+    rewrites each surviving head-branch link to the head SHA once the pull
+    request merges. Doing it here as well would build a second, competing
+    pinning mechanism.
     """
     return f'https://github.com/{repo}/blob/{ref}/{quote(path)}{anchor}'
 
@@ -383,7 +381,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Render the report to `--out`, and to stdout when not running under Actions."""
+    """Render the report to `--out`, and print it to stdout."""
     args = _build_parser().parse_args(argv)
 
     try:
