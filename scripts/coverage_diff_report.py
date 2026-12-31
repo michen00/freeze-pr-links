@@ -64,11 +64,13 @@ def parse_changed_lines(diff_text: str) -> dict[str, set[int]]:
     """
     by_file: dict[str, set[int]] = {}
     current: str | None = None
+    match_new_file = _NEW_FILE_RE.match
+    match_hunk = _HUNK_RE.match
     for line in diff_text.splitlines():
-        if new_file := _NEW_FILE_RE.match(line):
+        if new_file := match_new_file(line):
             current = None if new_file.group(1) == '/dev/null' else new_file.group(1)
             continue
-        if (hunk := _HUNK_RE.match(line)) and current is not None:
+        if (hunk := match_hunk(line)) and current is not None:
             start = int(hunk.group(1))
             count = 1 if hunk.group(2) is None else int(hunk.group(2))
             if count == 0:
@@ -121,13 +123,14 @@ def diff_coverage(
         executed = set(entry['executed_lines'])
         missing = set(entry['missing_lines'])
         uncovered: list[int] = []
+        append_uncovered = uncovered.append
         for lineno in sorted(lines):
             if lineno in executed:
                 total += 1
                 covered += 1
             elif lineno in missing:
                 total += 1
-                uncovered.append(lineno)
+                append_uncovered(lineno)
             # else: not an executable statement, outside both lists
         if uncovered:
             uncovered_by_file.append((path, uncovered))
