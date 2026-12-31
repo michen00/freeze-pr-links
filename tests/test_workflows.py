@@ -97,9 +97,9 @@ def test_auto_merge_approves_as_github_actions() -> None:
     arm = _steps(_load('bot-automerge.yml'), 'bot-automerge')[
         'Re-check the kill switch, then approve and arm'
     ]
-    assert arm['env']['GH_TOKEN'] == '${{ github.token }}'
+    assert arm['env']['GH_TOKEN'] == '${{ github.token }}'  # noqa: S105 -- a workflow expression
     assert arm['env']['ARM_TOKEN'] == (
-        '${{ steps.app-token.outputs.token || github.token }}'
+        '${{ steps.app-token.outputs.token || github.token }}'  # noqa: S105 -- a workflow expression
     )
     lines = arm['run'].splitlines()
     approve = [line for line in lines if '/reviews"' in line]
@@ -150,7 +150,7 @@ def test_a_run_that_does_not_vouch_for_the_head_disarms_auto_merge() -> None:
     assert 'gh pr view "$PR_NUMBER" --json autoMergeRequest' in script
     assert 'gh pr merge --disable-auto "$PR_NUMBER"' in script
     assert disarm['env']['GH_TOKEN'] == (
-        '${{ steps.app-token.outputs.token || github.token }}'
+        '${{ steps.app-token.outputs.token || github.token }}'  # noqa: S105 -- a workflow expression
     )
 
 
@@ -318,7 +318,7 @@ def _pushed(pusher: str, before: str, after: str, change: str = 'push') -> str:
     return f'{change}|{pusher}|{before}|{after}'
 
 
-def _provenance(
+def _provenance(  # noqa: PLR0913 -- keyword-only stub inputs
     tmp_path: Path,
     repo: Path,
     *,
