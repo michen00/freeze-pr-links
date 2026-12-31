@@ -20,6 +20,7 @@ import argparse
 import json
 import sys
 from dataclasses import dataclass, field
+from io import StringIO
 from pathlib import Path
 from re import Pattern
 from re import compile as re_compile
@@ -159,7 +160,9 @@ def freeze_pr_links(  # noqa: PLR0913 -- keyword-only, so the call site names ev
     fence_len = 0
     in_fence = False
 
-    for line in body.splitlines(keepends=True):
+    # Markdown ends a line at LF, CR, or CRLF alone, and so does this iteration.
+    # `str.splitlines` also splits at U+2028 and several other characters.
+    for line in StringIO(body, newline=''):
         text = line.rstrip('\r\n')
         if in_fence:
             append_to_output(line)
@@ -358,6 +361,9 @@ def _opens_fence(text: str) -> tuple[str, int] | None:
     if (match := _FENCE_RE_MATCH(text)) is None:
         return None
     fence = match.group('fence')
+    # CommonMark allows no backtick in the info string of a backtick fence.
+    if fence[0] == '`' and '`' in text[match.end() :]:
+        return None
     return fence[0], len(fence)
 
 
@@ -366,10 +372,9 @@ def _closes_fence(text: str, fence_char: str, fence_len: int) -> bool:
     stripped = text.lstrip(' ')
     if len(text) - len(stripped) > 3:
         return False
-    closing = fence_char * fence_len
-    if not stripped.startswith(closing):
+    if not stripped.startswith(fence_char * fence_len):
         return False
-    return {*stripped[len(closing) :].strip()} <= {fence_char}
+    return not stripped.lstrip(fence_char).strip(' \t')
 
 
 def _validate(args: argparse.Namespace) -> list[str]:
@@ -400,7 +405,7 @@ def _validate(args: argparse.Namespace) -> list[str]:
 def _read_paths(path: Path) -> frozenset[str]:
     """Return the set of repository paths listed one per line in ``path``."""
     contents = path.read_text(encoding='utf-8')
-    return frozenset(line for line in contents.splitlines() if line)
+    return frozenset(line for line in contents.split('\n') if line)
 
 
 def _build_parser() -> argparse.ArgumentParser:
