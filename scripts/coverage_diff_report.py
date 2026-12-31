@@ -65,12 +65,10 @@ def parse_changed_lines(diff_text: str) -> dict[str, set[int]]:
     by_file: dict[str, set[int]] = {}
     current: str | None = None
     for line in diff_text.splitlines():
-        new_file = _NEW_FILE_RE.match(line)
-        if new_file:
+        if new_file := _NEW_FILE_RE.match(line):
             current = None if new_file.group(1) == '/dev/null' else new_file.group(1)
             continue
-        hunk = _HUNK_RE.match(line)
-        if hunk and current is not None:
+        if (hunk := _HUNK_RE.match(line)) and current is not None:
             start = int(hunk.group(1))
             count = 1 if hunk.group(2) is None else int(hunk.group(2))
             if count == 0:
@@ -116,8 +114,7 @@ def diff_coverage(
     for path, lines in changed_lines.items():
         if path.endswith(_EXECUTABLE_SUFFIXES):
             executable_files_changed += 1
-        entry = files.get(path)
-        if entry is None:
+        if (entry := files.get(path)) is None:
             continue  # not coverage.py's concern: a test, a workflow, a doc
         measured_files_changed += 1
         measured_files.append(path)
@@ -314,8 +311,7 @@ def render_report(
             )
         lines.append('')
 
-    worst = _rank(files)[:_WORST_FILE_COUNT]
-    if worst:
+    if worst := _rank(files)[:_WORST_FILE_COUNT]:
         lines.append('<details><summary>Repository-wide</summary>')
         lines.append('')
         if has_diff:
