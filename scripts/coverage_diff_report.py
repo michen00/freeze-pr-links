@@ -31,15 +31,16 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterable, Iterator, Mapping, Sequence
+    from collections.abc import Set as AbstractSet
 
-__all__ = [
+__all__ = (
     'DiffCoverage',
     'diff_coverage',
     'main',
     'parse_changed_lines',
     'render_report',
-]
+)
 
 _HUNK_RE = re.compile(r'^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@')
 _NEW_FILE_RE = re.compile(r'^\+\+\+ b/(.+)$')
@@ -91,7 +92,7 @@ class DiffCoverage:
 
 
 def diff_coverage(
-    changed_lines: dict[str, set[int]], coverage: dict[str, Any]
+    changed_lines: Mapping[str, AbstractSet[int]], coverage: Mapping[str, Any]
 ) -> DiffCoverage:
     """Cross-reference changed lines against a `coverage json` report.
 
@@ -160,7 +161,7 @@ def _file_link(repo: str, ref: str, path: str) -> str:
     return f'[`{path}`]({_blob_url(repo, ref, path)})'
 
 
-def _line_runs(lines: list[int]) -> list[tuple[int, int]]:
+def _line_runs(lines: Iterable[int]) -> list[tuple[int, int]]:
     """Group sorted line numbers into runs of consecutive ones, as (first, last)."""
     runs: list[tuple[int, int]] = []
     for line in lines:
@@ -171,7 +172,7 @@ def _line_runs(lines: list[int]) -> list[tuple[int, int]]:
     return runs
 
 
-def _uncovered_item(repo: str, ref: str, path: str, lines: list[int]) -> str:
+def _uncovered_item(repo: str, ref: str, path: str, lines: Iterable[int]) -> str:
     """Render one file's uncovered changed lines as a single list item.
 
     Each link is labeled with the line or range it opens. Labeling every link
@@ -191,7 +192,7 @@ def _uncovered_item(repo: str, ref: str, path: str, lines: list[int]) -> str:
     return f'- {_file_link(repo, ref, path)}: {", ".join(links)}'
 
 
-def _statement_percent(summary: dict[str, Any]) -> float:
+def _statement_percent(summary: Mapping[str, Any]) -> float:
     """Return the share of statements that ran, as a percentage.
 
     Not coverage.py's ``percent_covered``: with branch coverage on, that figure
@@ -205,7 +206,7 @@ def _statement_percent(summary: dict[str, Any]) -> float:
     return (total - missing) / total * 100
 
 
-def _rank(files: dict[str, Any]) -> list[tuple[str, Any]]:
+def _rank(files: Mapping[str, Any]) -> list[tuple[str, Any]]:
     """Order files by uncovered line *count*, descending.
 
     Never by percentage: a 0%-covered five-line file is worth less attention
@@ -224,7 +225,7 @@ def _rank(files: dict[str, Any]) -> list[tuple[str, Any]]:
     return ranked
 
 
-def _metrics_table(summary: dict[str, Any]) -> Iterator[str]:
+def _metrics_table(summary: Mapping[str, Any]) -> Iterator[str]:
     """Render the two metrics coverage.py actually has -- no `functions` row.
 
     v8-based tools report statements, branches, functions, and lines as four
@@ -248,7 +249,7 @@ def _metrics_table(summary: dict[str, Any]) -> Iterator[str]:
 
 
 def render_report(
-    coverage: dict[str, Any], diff: DiffCoverage | None, *, repo: str, ref: str
+    coverage: Mapping[str, Any], diff: DiffCoverage | None, *, repo: str, ref: str
 ) -> str:
     """Render the full Markdown coverage report.
 
@@ -354,7 +355,7 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     """Render the report to `--out`, and to stdout when not running under Actions."""
     args = _build_parser().parse_args(argv)
 

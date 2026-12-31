@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING, Final
 from urllib.parse import unquote
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from collections.abc import Set as AbstractSet
 
 _FENCE_RE_MATCH: Final = re_compile(r'^ {0,3}(?P<fence>`{3,}|~{3,})').match
@@ -272,7 +273,7 @@ def _freeze_line(line: str, rules: _Rules, tally: _Tally) -> str:
             # the branch exists, then 404s on merge, which makes it the one
             # broken shape clicking the link cannot reveal. The path and any
             # anchor ride along untouched; only the ref and the kind change.
-            extend_pieces([pinned_prefix(resolved_kind), tail])
+            extend_pieces((pinned_prefix(resolved_kind), tail))
             append_to_rewritten(path)
             if resolved_kind != match.group('kind'):
                 append_to_normalized(path)
@@ -459,7 +460,7 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     """Run the PR link freeze over one body or comment file."""
     args = _build_parser().parse_args(argv)
     errors = _validate(args)

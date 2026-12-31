@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 if typing.TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Collection, Mapping
 
 CONVENTIONAL_TYPES = (
     'feat',
@@ -125,7 +125,7 @@ class Findings:
         else:
             print(f'{severity}: {message}', file=sys.stderr)
 
-    def _record_to(self, env_var: str, items: list[str], *, label: str) -> None:
+    def _record_to(self, env_var: str, items: Collection[str], *, label: str) -> None:
         """Append `items` to the file the environment variable `env_var` names, if any.
 
         pr-mechanical-checks.yml names one file per check, under PR_WARNINGS_FILE and
