@@ -91,7 +91,7 @@ A documentation gap is a bug.
 
 This constitution is the authoritative reference for all development practices in this repository. It supersedes ad-hoc conventions, verbal agreements, and conflicting documentation.
 
-- **Amendments**: A change to a convention MUST update the file that states it in the same pull request, with the rationale in the commit message. Git history records when and why each rule changed; this file carries no version number.
+- **Amendments**: A change to a convention MUST update the file that states it in the same pull request, with the rationale in the commit message.
 - **Compliance**: All pull requests and code reviews MUST verify adherence to these principles. Violations MUST be flagged and resolved before merge.
 
 _When in doubt, choose the approach that is simplest to test._
