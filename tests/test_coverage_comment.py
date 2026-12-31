@@ -1,11 +1,10 @@
 """Contract tests for the coverage-comment upsert.
 
 The report has to be idempotent across every push to a pull request, so the
-two outcomes that matter are create and edit -- unlike the advisory findings
-this mirrors, a coverage report is never cleared, since there is always a
-totals table to show even when nothing changed. Modeled directly on
-tests/test_pr_warnings_comment.py's stubbing technique: a fake `gh` on PATH,
-the real script run as a subprocess.
+two outcomes that matter are create and edit: a coverage report is never
+cleared, since there is always a totals table to show even when nothing
+changed. Each test runs the real script as a subprocess, with a fake `gh` on
+PATH.
 """
 
 import os
@@ -146,12 +145,11 @@ def test_an_oversized_report_is_cut_on_a_line_boundary(tmp_path: Path) -> None:
 def test_truncation_closes_an_open_details_block(tmp_path: Path) -> None:
     """A cut that lands inside <details> must not swallow the footer.
 
-    coverage-report.mjs's own bug: a blind byte-offset slice landed inside
-    the report's one unbounded section (the uncovered-lines list) and shipped
-    with an unclosed tag, hiding the truncation notice and the footer inside
-    a collapsed block. Pinned against a realistic oversized report rather
-    than a synthetic one, so a fix that only satisfies a contrived shape does
-    not pass here.
+    A blind byte-offset slice would land inside the report's one unbounded
+    section (the uncovered-lines list) and leave its tag unclosed, hiding the
+    truncation notice and the footer inside a collapsed block. Pinned against
+    a realistic oversized report rather than a synthetic one, so a fix that
+    only satisfies a contrived shape does not pass here.
     """
     lines = '\n'.join(f'- file_{i}.py — {i}' for i in range(4000))
     huge = (
