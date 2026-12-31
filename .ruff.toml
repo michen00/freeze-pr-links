@@ -63,44 +63,36 @@ max-complexity = 15
 '__init__.py' = [
   'D104',  # undocumented-public-package
   'F401',  # unused-import
-  'F403',  # undefined-local-with-import-star
+  'F403',  # star-import
 ]
 'noxfile.py' = ['S603']  # subprocess-without-shell-equals-true
-# Standalone CLIs that print their output and run a fixed `git log`.
-'checks/*.py' = ['T201']  # Use of print
+'checks/*.py' = ['T201']  # print
 'checks/check_commit_messages.py' = [
   'S603',  # subprocess-without-shell-equals-true
-  'S607',  # start-process-with-partial-path (`git` off PATH)
-  'T201',  # Use of print
+  'S607',  # start-process-with-partial-path
+  'T201',  # print
 ]
-'tests/**/*.py' = ['S101']  # Use of assert
-# Builds throwaway git repositories.
+'tests/**/*.py' = ['S101']  # assert
 'tests/test_checks.py' = [
   'S603',  # subprocess-without-shell-equals-true
-  'S607',  # start-process-with-partial-path (`git` off PATH)
+  'S607',  # start-process-with-partial-path
 ]
-# Run workflow steps under `bash` against a stub `gh`, one keyword per stub input.
 'tests/test_{coverage_comment,pr_findings_comment,pr_mechanical_checks_workflow}.py' = [
-  'PLR0913',  # too-many-arguments (keyword-only stub inputs)
+  'PLR0913',  # too-many-parameters
   'S603',  # subprocess-without-shell-equals-true
-  'S607',  # start-process-with-partial-path (`bash` off PATH)
+  'S607',  # start-process-with-partial-path
 ]
-# Runs the release scripts, and approve.sh's suite under `bash`.
 'tests/test_release_scripts.py' = ['S603']  # subprocess-without-shell-equals-true
-# Compares token-named `env:` entries, such as `GH_TOKEN`, with their expressions, and
-# runs bot-automerge's provenance step under `bash` and `git` against a stub `gh`.
 'tests/test_workflows.py' = [
-  'PLR0913',  # too-many-arguments (keyword-only stub inputs)
+  'PLR0913',  # too-many-parameters
   'S105',  # hardcoded-password-string
   'S603',  # subprocess-without-shell-equals-true
-  'S607',  # start-process-with-partial-path (`bash` and `git` off PATH)
+  'S607',  # start-process-with-partial-path
 ]
-# A test docstring states what holds rather than commanding.
-'tests/**/test_*.py' = ['D401']
-# Standalone scripts, not a package, that report on stdout.
+'tests/**/test_*.py' = ['D401']  # non-imperative-docstring-summary
 'scripts/*.py' = [
   'INP001',  # implicit-namespace-package
-  'T201',  # Use of print
+  'T201',  # print
 ]
 
 [lint.pydocstyle]
