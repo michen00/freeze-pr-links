@@ -57,7 +57,7 @@ def test_the_precommit_job_skips_exactly_the_hooks_other_jobs_run() -> None:
     assert sorted(skipped) == sorted(others)
 
 
-@pytest.mark.parametrize('name', ['_ANALYSIS_HOOKS', '_SECRET_HOOKS'])
+@pytest.mark.parametrize('name', ('_ANALYSIS_HOOKS', '_SECRET_HOOKS'))
 def test_every_hook_a_session_runs_is_in_the_pre_commit_config(name: str) -> None:
     """A renamed hook fails here rather than leaving a SKIP entry that skips nothing."""
     config = _load_yaml(_ROOT / '.pre-commit-config.yaml')

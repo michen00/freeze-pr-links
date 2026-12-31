@@ -37,7 +37,7 @@ def test_the_approve_suite_passes() -> None:
 
 @pytest.mark.parametrize(
     ('raw', 'expected'),
-    [('0.1.0', 'v0.1.0'), ('v1.2.3', 'v1.2.3'), ('v10.20.30', 'v10.20.30')],
+    (('0.1.0', 'v0.1.0'), ('v1.2.3', 'v1.2.3'), ('v10.20.30', 'v10.20.30')),
 )
 def test_a_version_is_normalized_to_its_tag(raw: str, expected: str) -> None:
     """A bare or v-prefixed X.Y.Z prints as vX.Y.Z."""
@@ -48,7 +48,7 @@ def test_a_version_is_normalized_to_its_tag(raw: str, expected: str) -> None:
 
 @pytest.mark.parametrize(
     'raw',
-    ['v1.2', '1.2.3.4', 'v1.2.x', 'v1.2.3; rm -rf /', 'v1.2.3\nv4.5.6', '', 'V1.2.3'],
+    ('v1.2', '1.2.3.4', 'v1.2.x', 'v1.2.3; rm -rf /', 'v1.2.3\nv4.5.6', '', 'V1.2.3'),
 )
 def test_anything_but_three_runs_of_digits_is_refused(raw: str) -> None:
     """A version that is not exactly X.Y.Z exits 1 and prints no tag."""

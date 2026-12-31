@@ -71,7 +71,7 @@ def test_errors_and_warnings_are_recorded_to_separate_files(
     ]
 
 
-@pytest.mark.parametrize('variable', ['PR_WARNINGS_FILE', 'PR_ERRORS_FILE'])
+@pytest.mark.parametrize('variable', ('PR_WARNINGS_FILE', 'PR_ERRORS_FILE'))
 def test_a_clean_check_writes_no_file(
     local: pytest.MonkeyPatch, tmp_path: Path, variable: str
 ) -> None:

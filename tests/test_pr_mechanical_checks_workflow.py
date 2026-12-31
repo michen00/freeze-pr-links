@@ -48,7 +48,7 @@ def _run_gate(*, pr: str, commits: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-@pytest.mark.parametrize('step_id', ['pr', 'commits'])
+@pytest.mark.parametrize('step_id', ('pr', 'commits'))
 def test_every_check_runs_whatever_the_other_did(step_id: str) -> None:
     """A failing check must not hide the next one's findings."""
     assert _STEPS[step_id]['continue-on-error'] is True
@@ -106,12 +106,12 @@ def test_the_gate_passes_when_both_checks_passed() -> None:
 
 @pytest.mark.parametrize(
     ('pr', 'commits'),
-    [
+    (
         ('failure', 'success'),
         ('success', 'failure'),
         ('skipped', 'success'),
         ('success', 'skipped'),
-    ],
+    ),
 )
 def test_the_gate_fails_unless_both_succeeded(pr: str, commits: str) -> None:
     """A skipped check is not a passing check.
