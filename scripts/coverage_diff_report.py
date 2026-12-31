@@ -96,6 +96,10 @@ def diff_coverage(
     present zero, distinct from having no comparison base at all, which a
     caller signals by passing ``None`` to `render_report` instead of calling
     this at all.
+
+    Returns:
+        The counts of the changed lines that coverage.py measures, and the
+        uncovered ones by file.
     """
     files: dict[str, Any] = coverage['files']
     total = 0
@@ -170,6 +174,9 @@ def _uncovered_item(repo: str, ref: str, path: str, lines: list[int]) -> str:
     Each link is labeled with the line or range it opens. Labeling every link
     with the path instead made a file's lines one column of identical
     bullets, with the number visible only in the URL.
+
+    Returns:
+        The item, with a link to the file and one to each run of lines.
     """
     links = []
     for first, last in _line_runs(lines):
@@ -198,6 +205,9 @@ def _rank(files: dict[str, Any]) -> list[tuple[str, Any]]:
     Never by percentage: a 0%-covered five-line file is worth less attention
     than a 40%-covered eight-hundred-line one, and percentage ranking buries
     the second behind the first.
+
+    Returns:
+        The path and summary of each file that has an uncovered line.
     """
     ranked = [
         (path, entry['summary'])
@@ -215,6 +225,9 @@ def _metrics_table(summary: dict[str, Any]) -> list[str]:
     distinct counts; coverage.py does not distinguish a line from the
     statement on it, and has no function-level metric at all. Reporting a
     metric this tool cannot compute would be a claim nothing here checked.
+
+    Returns:
+        The lines of the table, with a row for branches if they were measured.
     """
     out = ['| Metric | Covered | Total | % |', '| --- | ---: | ---: | ---: |']
     covered = summary['num_statements'] - summary['missing_lines']
@@ -237,6 +250,9 @@ def render_report(
     when the changeset touched a measured line, the repository totals
     otherwise -- and, only then, one clause of context for why the diff
     figure reads empty, when that is worth saying at all.
+
+    Returns:
+        The Markdown of the report.
     """
     files: dict[str, Any] = coverage['files']
     totals: dict[str, Any] = coverage['totals']

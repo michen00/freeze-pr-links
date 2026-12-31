@@ -70,6 +70,9 @@ def check_commits(
 
     `max_length` is passed through to check_subject, so a commit subject and a pull
     request title answer to the same number from the same sources.
+
+    Returns:
+        The findings of every commit, each labeled with the start of its sha.
     """
     aggregate = Findings()
     merge_findings = aggregate.merge
