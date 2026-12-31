@@ -60,10 +60,16 @@ def test_a_scope_with_capitals_is_accepted(subject: str) -> None:
 
 @pytest.mark.parametrize(
     'subject',
-    ('update the readme', 'wip: try a thing', 'Feat: add a rule', 'feat:add a rule'),
+    (
+        'update the readme',
+        'wip: try a thing',
+        'Feat: add a rule',
+        'feat:add a rule',
+        'feat: add a rule\n',
+    ),
 )
 def test_a_subject_outside_the_conventional_form_is_an_error(subject: str) -> None:
-    """A subject without a known type, a colon and a space is an error."""
+    """A subject is one line that holds a known type, a colon and a space."""
     found = check_subject(subject)
     assert not found.ok
     assert 'not Conventional Commit form' in found.errors[0]

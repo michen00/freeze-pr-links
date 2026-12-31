@@ -629,6 +629,23 @@ def test_the_cli_rejects_a_head_sha_that_is_not_a_commit(
     assert json.loads(capsys.readouterr().out)['errors']
 
 
+@pytest.mark.parametrize(
+    'flag', ('--head-repository', '--base-repository', '--head-ref', '--head-sha')
+)
+def test_the_cli_rejects_a_value_that_ends_in_a_newline(
+    flag: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A final newline would reach the rewritten link, or keep it from matching."""
+    link = f'[README.md]({url(HEAD_REF, "README.md")})\n'
+    body_file, argv = cli_argv(tmp_path, link)
+    argv[argv.index(flag) + 1] += '\n'
+
+    assert main(argv) == 1
+    [error] = json.loads(capsys.readouterr().out)['errors']
+    assert error.startswith(f'{flag}: ')
+    assert body_file.read_text(encoding='utf-8') == link
+
+
 # -- the action's prefilter --
 
 
