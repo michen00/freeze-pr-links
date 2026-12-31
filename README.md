@@ -40,13 +40,28 @@ jobs:
 
 To freeze a pull request that merged before the workflow existed, add a `workflow_dispatch` trigger with a `pr_number` input and pass it as `pr-number: ${{ github.event.pull_request.number || inputs.pr_number }}`. This repository's own [workflow](.github/workflows/freeze-pr-links.yml) does that.
 
+### Pull requests closed without merging
+
+GitHub's automatic deletion covers only the branches of merged pull requests. A pull request that was closed without merging keeps its branch, and its links work until someone deletes it. To freeze those links first, let a manual run accept such a pull request:
+
+```yaml
+        with:
+          pr-number: ${{ github.event.pull_request.number || inputs.pr_number }}
+          include-unmerged: ${{ github.event_name == 'workflow_dispatch' }}
+```
+
+Before deleting the branch, start the workflow with the pull request's number, from the Actions tab or with `gh workflow run freeze-pr-links.yml -f pr_number=123`.
+
+Leave the setting off for the run that a close starts. If the pull request is reopened and gets more commits, frozen links keep naming the old commit, because the action does not change a link that names a commit.
+
 The action needs `bash`, `jq` and `gh` on the runner, which GitHub-hosted Ubuntu and macOS runners have. It sets up Python 3.13 itself, so give it a job of its own.
 
 ### Inputs
 
 | Input | Default | Meaning |
 | -- | -- | -- |
-| `pr-number` | the pull request that triggered the run | The merged pull request to freeze. |
+| `pr-number` | the pull request that triggered the run | The pull request to freeze. |
+| `include-unmerged` | `false` | `true` also freezes a pull request that was closed without merging. An open one is always skipped. |
 | `github-token` | `github.token` | A token that can read the pull request and edit its body and comments. It needs `pull-requests: write`. |
 
 ## What changes and what does not
@@ -57,7 +72,7 @@ A link changes only when all of these hold:
 - It names the pull request's head branch, in any percent-encoded spelling of the branch name.
 - Its path exists at the head commit.
 
-The rewritten link always points at the base repository. Merging keeps the head commit reachable there through `refs/pull/<n>/head`, while a link into a fork stops working once the fork is deleted. When a `/blob/` link names a directory, or a `/tree/` link names a file, the rewrite corrects that as well.
+The rewritten link always points at the base repository. GitHub keeps the head commit reachable there through `refs/pull/<n>/head`, while a link into a fork stops working once the fork is deleted. When a `/blob/` link names a directory, or a `/tree/` link names a file, the rewrite corrects that as well.
 
 Everything else stays as written:
 
@@ -68,7 +83,7 @@ Everything else stays as written:
 - text inside code spans and fenced code blocks
 - paths that no longer exist at the head commit, which are reported as skipped
 
-The action runs only for a pull request that merged into the default branch from another branch. Before writing, it reads the body or comment again and leaves it alone if it changed while the action ran. A second run over the same pull request changes nothing.
+The action runs only for a pull request from another branch into the default branch, once it has merged, or once it is closed when `include-unmerged` is `true`. Before writing, it reads the body or comment again and leaves it alone if it changed while the action ran. A second run over the same pull request changes nothing.
 
 ## Command line
 

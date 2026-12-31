@@ -24,7 +24,7 @@ The paths a link is checked against come from the git tree at the head commit, r
 
 ## Consumer guidance
 
-- Trigger the action from `pull_request_target` with `types: [closed]`, and gate the job on `github.event.pull_request.merged == true`. The action also confirms through the API that the pull request merged into the default branch, and skips it otherwise.
+- Trigger the action from `pull_request_target` with `types: [closed]`, and gate the job on `github.event.pull_request.merged == true`. The action also confirms through the API that the pull request merged into the default branch, and skips it otherwise. With `include-unmerged: true`, it also accepts one that was closed without merging. It always skips an open one.
 - Do not check out the pull request head in the same job. Under `pull_request_target`, that would run code from the pull request with the write token.
 - Grant `contents: read` and `pull-requests: write`, and nothing more. The action pushes nothing.
 - Pin the action to a `vX.Y.Z` tag, or to a full commit SHA if your threat model includes compromise of this repository.
