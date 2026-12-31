@@ -54,7 +54,7 @@ GitHub can [delete a branch automatically](https://docs.github.com/en/repositori
 
 Before deleting the branch, start the workflow with the pull request's number from the Actions tab, or with `gh workflow run freeze-pr-links.yml -f pr_number=123`.
 
-Turn on `include-unmerged` only for manual runs, so that closing a pull request without merging does not freeze its links. The pull request can still be reopened and get more commits, and a frozen link would go on naming the old commit, because the action does not change a link that names a commit.
+Turn on `include-unmerged` only for manual runs, so that closing a pull request without merging does not freeze its links.
 
 ### Inputs
 
