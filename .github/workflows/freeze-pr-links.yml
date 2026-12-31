@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       pr_number:
-        description: Merged pull request whose head-branch links to freeze
+        description: Merged or closed pull request whose head-branch links to freeze
         required: true
         type: string
 
@@ -40,3 +40,4 @@ jobs:
         uses: ./
         with:
           pr-number: ${{ github.event.pull_request.number || inputs.pr_number }}
+          include-unmerged: ${{ github.event_name == 'workflow_dispatch' }}

@@ -38,15 +38,30 @@ jobs:
       - uses: michen00/freeze-pr-links@v0.1.2
 ```
 
-To freeze a pull request that merged before the workflow existed, add a `workflow_dispatch` trigger with a `pr_number` input and pass it as `pr-number: ${{ github.event.pull_request.number || inputs.pr_number }}`. This repository's own [workflow](.github/workflows/freeze-pr-links.yml) does that.
+To freeze a pull request that merged before the workflow existed, add a `workflow_dispatch` trigger with a `pr_number` input, let the job's `if:` also accept `github.event_name == 'workflow_dispatch'`, and pass the number as `pr-number: ${{ github.event.pull_request.number || inputs.pr_number }}`. This repository's own [workflow](.github/workflows/freeze-pr-links.yml) does that.
 
 The action needs `bash`, `jq` and `gh` on the runner, which GitHub-hosted Ubuntu and macOS runners have. It sets up Python 3.13 itself, so give it a job of its own.
+
+### Pull requests closed without merging
+
+GitHub can [delete a branch automatically](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-the-automatic-deletion-of-branches) when its pull request merges, but not when the pull request is closed without merging. The links then work until someone deletes the branch. To freeze them before that, add the manual trigger described above, and turn on `include-unmerged` for manual runs:
+
+```yaml
+        with:
+          pr-number: ${{ github.event.pull_request.number || inputs.pr_number }}
+          include-unmerged: ${{ github.event_name == 'workflow_dispatch' }}
+```
+
+Before deleting the branch, start the workflow with the pull request's number from the Actions tab, or with `gh workflow run freeze-pr-links.yml -f pr_number=123`.
+
+Turn on `include-unmerged` only for manual runs, so that closing a pull request without merging does not freeze its links.
 
 ### Inputs
 
 | Input | Default | Meaning |
 | -- | -- | -- |
-| `pr-number` | the pull request that triggered the run | The merged pull request to freeze. |
+| `pr-number` | the pull request that triggered the run | The pull request to freeze. |
+| `include-unmerged` | `false` | `true` also freezes a pull request that was closed without merging. An open one is always skipped. |
 | `github-token` | `github.token` | A token that can read the pull request and edit its body and comments. It needs `pull-requests: write`. |
 
 ## What changes and what does not
@@ -57,7 +72,7 @@ A link changes only when all of these hold:
 - It names the pull request's head branch, in any percent-encoded spelling of the branch name.
 - Its path exists at the head commit.
 
-The rewritten link always points at the base repository. Merging keeps the head commit reachable there through `refs/pull/<n>/head`, while a link into a fork stops working once the fork is deleted. When a `/blob/` link names a directory, or a `/tree/` link names a file, the rewrite corrects that as well.
+The rewritten link always points at the base repository. GitHub keeps the head commit reachable there through `refs/pull/<n>/head`, while a link into a fork stops working once the fork is deleted. When a `/blob/` link names a directory, or a `/tree/` link names a file, the rewrite corrects that as well.
 
 Everything else stays as written:
 
@@ -68,7 +83,7 @@ Everything else stays as written:
 - text inside code spans and fenced code blocks
 - paths that no longer exist at the head commit, which are reported as skipped
 
-The action runs only for a pull request that merged into the default branch from another branch. Before writing, it reads the body or comment again and leaves it alone if it changed while the action ran. A second run over the same pull request changes nothing.
+The action changes only a pull request from another branch into the default branch. The pull request must have merged or, with `include-unmerged: true`, been closed without merging. Before writing, it reads the body or comment again and leaves it alone if it changed while the action ran. A second run over the same pull request changes nothing.
 
 ## Command line
 

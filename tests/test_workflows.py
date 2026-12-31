@@ -2,11 +2,13 @@
 
 Each test reads a workflow definition, or runs one step of it against a stub `gh` and
 throwaway git repositories, and pins one property that a later edit could remove
-without any other check failing: who may write, what a privileged job checks out, what
-auto-merge waits for and which commits it trusts, and what tests a release once it is
-published. The no-interpolation rule is in test_workflow_injection.py.
+without any other check failing: who may write, what a privileged job checks out, which
+pull requests the action freezes, what auto-merge waits for and which commits it trusts,
+and what tests a release once it is published. The no-interpolation rule is in
+test_workflow_injection.py.
 """
 
+import json
 import os
 import subprocess
 from pathlib import Path
@@ -852,6 +854,130 @@ def test_the_action_checks_out_nothing() -> None:
     used = [str(step.get('uses', '')) for step in action['runs']['steps']]
     assert used, 'the action has no steps; this test needs rewriting'
     assert not [uses for uses in used if uses.startswith('actions/checkout@')]
+
+
+def _resolve(
+    tmp_path: Path, *, state: str, include_unmerged: str, base: str = 'main'
+) -> tuple[subprocess.CompletedProcess[str], dict[str, str]]:
+    """Run the action's resolve step on pull request 7 against a stub `gh`.
+
+    Returns:
+        The finished step, and the outputs that it wrote.
+    """
+    action = yaml.safe_load(
+        (_WORKFLOWS.parents[1] / 'action.yml').read_text(encoding='utf-8')
+    )
+    step = next(step for step in action['runs']['steps'] if step.get('id') == 'pr')
+    stub_dir = tmp_path / 'bin'
+    stub_dir.mkdir()
+    stub = stub_dir / 'gh'
+    stub.write_text(
+        '#!/usr/bin/env bash\n'
+        'case "$1 $2" in\n'
+        '  "repo view") echo main ;;\n'
+        '  "pr view") printf "%s" "$FAKE_PR" ;;\n'
+        '  *) echo "fake gh: unexpected call: $*" >&2; exit 64 ;;\n'
+        'esac\n',
+        encoding='utf-8',
+    )
+    stub.chmod(0o755)
+    output = tmp_path / 'output'
+    output.touch()
+    result = subprocess.run(
+        ['bash', '-e', '-c', step['run']],
+        cwd=tmp_path,
+        env={
+            **os.environ,
+            'PATH': f'{stub_dir}{os.pathsep}{os.environ["PATH"]}',
+            'GITHUB_OUTPUT': str(output),
+            'WORK': str(tmp_path / 'work'),
+            'REPO': 'octo/widget',
+            'PR_NUMBER': '7',
+            'INCLUDE_UNMERGED': include_unmerged,
+            'FAKE_PR': json.dumps(
+                {
+                    'baseRefName': base,
+                    'body': '',
+                    'headRefName': 'feat/x',
+                    'headRefOid': 'a' * 40,
+                    'headRepository': {'name': 'widget'},
+                    'headRepositoryOwner': {'login': 'octo'},
+                    'state': state,
+                }
+            ),
+        },
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    lines = output.read_text(encoding='utf-8').splitlines()
+    return result, dict(line.split('=', 1) for line in lines)
+
+
+@pytest.mark.parametrize(
+    ('state', 'include_unmerged', 'should_run'),
+    (
+        ('MERGED', 'false', 'true'),
+        ('MERGED', 'true', 'true'),
+        ('CLOSED', 'false', 'false'),
+        ('CLOSED', 'true', 'true'),
+        ('OPEN', 'false', 'false'),
+        ('OPEN', 'true', 'false'),
+    ),
+)
+def test_the_action_freezes_an_unmerged_pull_request_only_when_told_to(
+    tmp_path: Path, state: str, include_unmerged: str, should_run: str
+) -> None:
+    """A closed pull request needs `include-unmerged`; an open one is never frozen."""
+    result, outputs = _resolve(tmp_path, state=state, include_unmerged=include_unmerged)
+
+    assert result.returncode == 0, result.stderr
+    assert outputs['should_run'] == should_run
+
+
+def test_a_closed_pull_request_into_another_branch_is_skipped(tmp_path: Path) -> None:
+    """`include-unmerged` does not change which base branch the action accepts."""
+    result, outputs = _resolve(
+        tmp_path, state='CLOSED', include_unmerged='true', base='release'
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert outputs == {'should_run': 'false'}
+
+
+@pytest.mark.parametrize('value', ('', 'yes', 'True'))
+def test_an_include_unmerged_that_is_not_true_or_false_fails(
+    tmp_path: Path, value: str
+) -> None:
+    """Any other value stops the run instead of reading as off."""
+    result, outputs = _resolve(tmp_path, state='CLOSED', include_unmerged=value)
+
+    assert result.returncode != 0
+    assert '::error::include-unmerged must be true or false' in result.stdout
+    assert not outputs
+
+
+def test_the_action_excludes_unmerged_pull_requests_by_default() -> None:
+    """A workflow that does not name the setting freezes merged pull requests only."""
+    action = yaml.safe_load(
+        (_WORKFLOWS.parents[1] / 'action.yml').read_text(encoding='utf-8')
+    )
+    assert action['inputs']['include-unmerged']['default'] == 'false'
+
+
+def test_the_link_freeze_accepts_an_unmerged_pull_request_only_by_dispatch() -> None:
+    """A pull request closed without merging keeps its links, in case it is reopened."""
+    freeze = _load('freeze-pr-links.yml')['jobs']['freeze']
+    assert ' '.join(freeze['if'].split()) == (
+        "github.event_name == 'workflow_dispatch' "
+        '|| github.event.pull_request.merged == true'
+    )
+    assert (
+        _steps(_load('freeze-pr-links.yml'), 'freeze')['Freeze the links']['with'][
+            'include-unmerged'
+        ]
+        == "${{ github.event_name == 'workflow_dispatch' }}"
+    )
 
 
 def test_workflows_that_run_pull_request_code_cannot_write() -> None:

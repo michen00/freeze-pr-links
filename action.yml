@@ -13,7 +13,7 @@ branding:
 # branch is deleted on merge. This pins every such link to the head commit's SHA: a
 # SHA is permanent, and a link already naming a commit or a tag is left alone. It
 # names the head commit rather than the squash commit because that commit is the state
-# the link was written to show, and merging leaves it reachable through
+# the link was written to show, and GitHub keeps it reachable through
 # refs/pull/<n>/head once the branch is gone.
 #
 # Covers the body, conversation comments, review-thread replies, and non-pending review
@@ -28,10 +28,16 @@ branding:
 inputs:
   pr-number:
     description: >-
-      The merged pull request to freeze. Defaults to the pull request whose event
-      started the run.
+      The pull request to freeze. Defaults to the pull request whose event started
+      the run.
     required: false
     default: ${{ github.event.pull_request.number }}
+  include-unmerged:
+    description: >-
+      Set to `true` to also freeze a pull request that was closed without merging. An
+      open pull request is always skipped.
+    required: false
+    default: 'false'
   github-token:
     description: >-
       Token that reads the pull request and edits its body and comments. It needs
@@ -42,12 +48,13 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Resolve the merged pull request
+    - name: Resolve the pull request
       id: pr
       shell: bash
       env:
         REPO: ${{ github.repository }}
         PR_NUMBER: ${{ inputs.pr-number }}
+        INCLUDE_UNMERGED: ${{ inputs.include-unmerged }}
         WORK: ${{ runner.temp }}/freeze-pr-links
         GH_TOKEN: ${{ inputs.github-token }}
       run: |
@@ -55,6 +62,10 @@ runs:
         out() { echo "$1" >> "$GITHUB_OUTPUT"; }
         if ! [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
           echo "::error::Invalid pr-number: $PR_NUMBER"
+          exit 1
+        fi
+        if ! [[ "$INCLUDE_UNMERGED" =~ ^(true|false)$ ]]; then
+          echo "::error::include-unmerged must be true or false"
           exit 1
         fi
         mkdir -p "$WORK"
@@ -70,11 +81,19 @@ runs:
         head_repo=$(jq -r --arg name "${REPO#*/}" \
           '(.headRepositoryOwner.login // "") + "/" + (.headRepository.name // $name)' \
           "$WORK/pr.json")
-        merged=false
-        [ "$(jq -r '.state' "$WORK/pr.json")" = MERGED ] && merged=true
-        if [ "$merged" != true ] || [ "$base_ref" != "$default_branch" ] \
-          || [ "$head_ref" = "$default_branch" ]; then
-          echo "::notice::PR #$PR_NUMBER is not a merge into $default_branch; skipping"
+        state=$(jq -r '.state' "$WORK/pr.json")
+        case $state/$INCLUDE_UNMERGED in
+          MERGED/*|CLOSED/true) ;;
+          *)
+            echo "::notice::PR #$PR_NUMBER is $state and include-unmerged is" \
+              "$INCLUDE_UNMERGED; skipping"
+            out "should_run=false"
+            exit 0
+            ;;
+        esac
+        if [ "$base_ref" != "$default_branch" ] || [ "$head_ref" = "$default_branch" ]; then
+          echo "::notice::PR #$PR_NUMBER is not from another branch into" \
+            "$default_branch; skipping"
           out "should_run=false"
           exit 0
         fi
