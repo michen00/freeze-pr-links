@@ -68,10 +68,13 @@ jobs:
         with:
           tool: git-cliff
 
+      # git-cliff maps commit authors to GitHub handles through the API, where an
+      # unauthenticated request may be rate-limited.
       - name: Resolve release version
         id: version
         env:
           EVENT_NAME: ${{ github.event_name }}
+          GITHUB_TOKEN: ${{ github.token }}
           RELEASE_VERSION_INPUT: ${{ inputs.version }}
         run: |
           set -euo pipefail
@@ -213,6 +216,7 @@ jobs:
       # to go.
       - name: Stamp the release into the changelog
         env:
+          GITHUB_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
         run: scripts/release/stamp-changelog.sh "$RELEASE_TAG"
 
