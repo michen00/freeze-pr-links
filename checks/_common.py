@@ -45,7 +45,7 @@ CONVENTIONAL_TYPES = (
 
 _CONVENTIONAL = re.compile(
     r'^(?:' + '|'.join(CONVENTIONAL_TYPES) + r')'
-    r'(?:\([^)]+\))?!?: (?P<subject>.+)$'
+    r'(?:\([^)]+\))?!?: (?P<subject>.+)\Z'
 )
 
 # One maximum, for a title as typed and a commit subject alike, and 50 is git's own:

@@ -32,11 +32,11 @@ if TYPE_CHECKING:
     from collections.abc import Set as AbstractSet
 
 _FENCE_RE_MATCH: Final = re_compile(r'^ {0,3}(?P<fence>`{3,}|~{3,})').match
-_REPOSITORY_RE_MATCH: Final = re_compile(r'^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$').match
+_REPOSITORY_RE_MATCH: Final = re_compile(r'^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\Z').match
 # Git's forbidden characters, inverted, so no ref git accepts is rejected
 # here: control characters, space, DEL, and ~ ^ : ? * [ \.
-_REF_RE_MATCH: Final = re_compile(r'^[^\x00-\x20\x7f~^:?*\[\\]+$').match
-_COMMIT_SHA_RE_MATCH: Final = re_compile(r'^[0-9a-f]{40}$').match
+_REF_RE_MATCH: Final = re_compile(r'^[^\x00-\x20\x7f~^:?*\[\\]+\Z').match
+_COMMIT_SHA_RE_MATCH: Final = re_compile(r'^[0-9a-f]{40}\Z').match
 # Parentheses are absent deliberately: a Markdown destination may hold a
 # balanced pair, so `_url_end` counts depth instead of stopping at the first.
 _URL_TERMINATORS: Final = frozenset(' \t\r\n"\'[]{}<>`|\\')
