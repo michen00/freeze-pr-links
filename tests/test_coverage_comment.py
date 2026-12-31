@@ -17,7 +17,7 @@ _SCRIPT = _ROOT / '.github/scripts/coverage-comment.sh'
 _COMMENT_MAX = 65536
 
 
-def _run(
+def _run(  # noqa: PLR0913 -- keyword-only stub inputs
     tmp_path: Path,
     *,
     report: str,

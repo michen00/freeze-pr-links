@@ -51,7 +51,7 @@ def test_a_scope_and_a_breaking_marker_are_accepted() -> None:
 
 
 @pytest.mark.parametrize(
-    'subject', ['fix(CI): guard the label read', 'feat(NB-2): add the comparison']
+    'subject', ('fix(CI): guard the label read', 'feat(NB-2): add the comparison')
 )
 def test_a_scope_with_capitals_is_accepted(subject: str) -> None:
     """A scope may hold any characters but `)`, as gitlint and the ruleset allow."""
@@ -60,7 +60,7 @@ def test_a_scope_with_capitals_is_accepted(subject: str) -> None:
 
 @pytest.mark.parametrize(
     'subject',
-    ['update the readme', 'wip: try a thing', 'Feat: add a rule', 'feat:add a rule'],
+    ('update the readme', 'wip: try a thing', 'Feat: add a rule', 'feat:add a rule'),
 )
 def test_a_subject_outside_the_conventional_form_is_an_error(subject: str) -> None:
     """A subject without a known type, a colon and a space is an error."""
@@ -90,7 +90,7 @@ def test_an_explicit_maximum_beats_the_environment() -> None:
     assert subject_max_length(72, environ={'SUBJECT_MAX_LENGTH': '50'}) == 72
 
 
-@pytest.mark.parametrize('value', ['', '   ', 'sixty', '0', '-3', '3.5'])
+@pytest.mark.parametrize('value', ('', '   ', 'sixty', '0', '-3', '3.5'))
 def test_an_unusable_maximum_falls_back_to_the_default(value: str) -> None:
     """A gate that crashed on a typo in a variable would fail every pull request."""
     assert (
@@ -113,7 +113,7 @@ def test_the_environment_reaches_check_subject(monkeypatch: pytest.MonkeyPatch) 
     assert check_subject(_subject_of_length(60)).ok
 
 
-@pytest.mark.parametrize('setting', ['off', 'OFF', ' Off ', 'none', 'false'])
+@pytest.mark.parametrize('setting', ('off', 'OFF', ' Off ', 'none', 'false'))
 def test_off_leaves_the_length_unchecked(setting: str) -> None:
     """`off`, or `none` or `false` in any case, turns the length rule off."""
     assert parse_max_length(setting) is None
@@ -129,7 +129,7 @@ def test_an_unchecked_length_keeps_every_other_rule() -> None:
     ]
 
 
-@pytest.mark.parametrize('setting', ['', 'sixty', '0', '-3', '3.5'])
+@pytest.mark.parametrize('setting', ('', 'sixty', '0', '-3', '3.5'))
 def test_an_unusable_argument_is_an_error(setting: str) -> None:
     """An argument is the caller's own, so a bad one is raised rather than replaced."""
     with pytest.raises(ValueError, match='positive whole number or off'):
@@ -144,11 +144,11 @@ def test_a_trailing_period_is_an_error() -> None:
 
 @pytest.mark.parametrize(
     'subject',
-    [
+    (
         'fix: added a guard',
         'fix: adding a guard',
         'feat: add parser for slice F2',
-    ],
+    ),
 )
 def test_a_style_problem_is_a_warning_only(subject: str) -> None:
     """Non-imperative mood and plan identifiers advise but do not block."""
@@ -159,11 +159,11 @@ def test_a_style_problem_is_a_warning_only(subject: str) -> None:
 
 @pytest.mark.parametrize(
     'subject',
-    [
+    (
         'fix: Guard the empty body',
         'fix: URL-encode the owner',
         'feat: [PLT-12] Add a rule',
-    ],
+    ),
 )
 def test_a_capitalized_start_blocks(subject: str) -> None:
     """A capital blocks, after a ticket key too, and a capitalized verb included."""
@@ -180,7 +180,7 @@ def test_a_ticketed_subject_reads_the_word_after_the_key() -> None:
 
 
 @pytest.mark.parametrize(
-    'author', ['dependabot[bot]', 'github-actions', 'pre-commit-ci[bot]']
+    'author', ('dependabot[bot]', 'github-actions', 'pre-commit-ci[bot]')
 )
 def test_an_automation_commit_is_exempt(author: str) -> None:
     """A bot's commit passes whatever its subject."""
@@ -278,7 +278,7 @@ def test_off_on_the_command_line_says_so(
     assert capsys.readouterr() == ('1 commit subject(s) OK, length not checked\n', '')
 
 
-@pytest.mark.parametrize('setting', ['0', '-3', 'sixty'])
+@pytest.mark.parametrize('setting', ('0', '-3', 'sixty'))
 def test_an_unusable_flag_is_a_usage_error(
     setting: str, capsys: pytest.CaptureFixture[str]
 ) -> None:

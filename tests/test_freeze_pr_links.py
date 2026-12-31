@@ -591,13 +591,13 @@ def _narrows_by_ref(line: str) -> bool:
 
 @pytest.mark.parametrize(
     'line',
-    [
+    (
         'grep -qiF -e "$head_url/blob/$HEAD_REF/" /tmp/c.md',
         'grep -qiF -e "$head_url/blob/${HEAD_REF}/" /tmp/c.md',
         'grep -qiF -e "$head_url/tree/$head_ref/" /tmp/body.md',
         'grep -qiF -e "$head_url/tree/${head_ref}/" /tmp/body.md',
         'grep -qiF -e "$head_url/blob/${HEAD_REF:-}/" /tmp/c.md',
-    ],
+    ),
 )
 def test_a_narrowed_prefilter_is_recognized(line: str) -> None:
     """The guard below recognizes only what this does, so each spelling is pinned."""

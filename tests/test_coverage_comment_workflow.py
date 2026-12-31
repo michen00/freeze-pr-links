@@ -30,7 +30,7 @@ _CI_NAME = 'CI'
 
 
 def _step_named(name: str) -> dict[str, Any]:
-    """The one step with this `name`, so a rename fails here rather than elsewhere."""
+    """Return the one step with this `name`, so a rename fails here, not elsewhere."""
     return next(step for step in _JOB['steps'] if step.get('name') == name)
 
 
