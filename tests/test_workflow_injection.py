@@ -38,7 +38,7 @@ _EXPRESSION = re.compile(r'\$\{\{(.*?)\}\}', re.DOTALL)
 _RUNNER_PROVIDED: frozenset[str] = frozenset()
 
 
-def _definition_files() -> list[Path]:
+def _definition_files() -> tuple[Path, ...]:
     """Return every workflow and composite action definition in the tree."""
     # `*.y*ml` rather than `*.yml`: GitHub also reads the `.yaml` spelling, and a scan
     # that quietly skipped those would still pass.
@@ -46,7 +46,7 @@ def _definition_files() -> list[Path]:
     actions = sorted((_ROOT / '.github/actions').glob('*/action.y*ml'))
     # The action this repository publishes sits at the root, where `uses:` finds it.
     published = sorted(_ROOT.glob('action.y*ml'))
-    return workflows + actions + published
+    return *workflows, *actions, *published
 
 
 def _run_blocks(node: object) -> Iterator[str]:

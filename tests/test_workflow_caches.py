@@ -5,6 +5,7 @@ the buster out, or whose restore-keys can fall back to an entry made under anoth
 buster, would survive the reset with nothing failing.
 """
 
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -25,14 +26,16 @@ def _steps_using(action: str) -> list[Any]:
         for job_id, job in workflow['jobs'].items():
             params.extend(
                 pytest.param(step, id=f'{path.name}:{job_id}')
-                for step in job.get('steps', [])
+                for step in job.get('steps', ())
                 if step.get('uses', '').startswith(f'{action}@')
             )
     return params
 
 
 @pytest.mark.parametrize('step', _steps_using('actions/cache'))
-def test_a_cache_key_and_its_fallbacks_carry_the_buster(step: dict[str, Any]) -> None:
+def test_a_cache_key_and_its_fallbacks_carry_the_buster(
+    step: Mapping[str, Any],
+) -> None:
     """The key changes with the buster, and every fallback prefix is under it."""
     assert _BUSTER in step['with']['key']
     for prefix in step['with'].get('restore-keys', '').splitlines():
@@ -40,7 +43,7 @@ def test_a_cache_key_and_its_fallbacks_carry_the_buster(step: dict[str, Any]) ->
 
 
 @pytest.mark.parametrize('step', _steps_using('astral-sh/setup-uv'))
-def test_a_uv_cache_is_off_or_keyed_on_the_buster(step: dict[str, Any]) -> None:
+def test_a_uv_cache_is_off_or_keyed_on_the_buster(step: Mapping[str, Any]) -> None:
     """setup-uv caches by default on some events, with a key that leaves it out."""
     settings = step.get('with', {})
     if settings.get('enable-cache') is False:

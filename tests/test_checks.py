@@ -196,10 +196,10 @@ def test_the_same_subject_from_a_person_fails() -> None:
 
 def test_a_bad_commit_after_a_clean_one_is_still_reported() -> None:
     """Every commit in the range is checked, not only the first."""
-    rows = [
+    rows = (
         ('3' * 40, 'Michael I Chen', 'docs: describe the layout'),
         ('4' * 40, 'Michael I Chen', 'update stuff'),
-    ]
+    )
     found = check_commits(rows)
     assert len(found.errors) == 1
     assert found.errors[0].startswith('4444444:')
@@ -261,7 +261,7 @@ def test_the_commit_check_reports_a_bad_range(
 def test_the_maximum_reaches_every_commit() -> None:
     """The maximum applies to every commit in the range."""
     title = _subject_of_length(60)
-    rows = [('3' * 40, 'Michael I Chen', title), ('4' * 40, 'Michael I Chen', title)]
+    rows = ('3' * 40, 'Michael I Chen', title), ('4' * 40, 'Michael I Chen', title)
     assert len(check_commits(rows).errors) == 2
     assert check_commits(rows, max_length=72).ok
     assert check_commits(rows, max_length='off').ok

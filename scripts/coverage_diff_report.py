@@ -28,15 +28,19 @@ import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-__all__ = [
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator, Mapping, Sequence
+    from collections.abc import Set as AbstractSet
+
+__all__ = (
     'DiffCoverage',
     'diff_coverage',
     'main',
     'parse_changed_lines',
     'render_report',
-]
+)
 
 _HUNK_RE = re.compile(r'^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@')
 _NEW_FILE_RE = re.compile(r'^\+\+\+ b/(.+)$')
@@ -60,13 +64,13 @@ def parse_changed_lines(diff_text: str) -> dict[str, set[int]]:
     """
     by_file: dict[str, set[int]] = {}
     current: str | None = None
+    match_new_file = _NEW_FILE_RE.match
+    match_hunk = _HUNK_RE.match
     for line in diff_text.splitlines():
-        new_file = _NEW_FILE_RE.match(line)
-        if new_file:
+        if new_file := match_new_file(line):
             current = None if new_file.group(1) == '/dev/null' else new_file.group(1)
             continue
-        hunk = _HUNK_RE.match(line)
-        if hunk and current is not None:
+        if (hunk := match_hunk(line)) and current is not None:
             start = int(hunk.group(1))
             count = 1 if hunk.group(2) is None else int(hunk.group(2))
             if count == 0:
@@ -88,7 +92,7 @@ class DiffCoverage:
 
 
 def diff_coverage(
-    changed_lines: dict[str, set[int]], coverage: dict[str, Any]
+    changed_lines: Mapping[str, AbstractSet[int]], coverage: Mapping[str, Any]
 ) -> DiffCoverage:
     """Cross-reference changed lines against a `coverage json` report.
 
@@ -112,21 +116,21 @@ def diff_coverage(
     for path, lines in changed_lines.items():
         if path.endswith(_EXECUTABLE_SUFFIXES):
             executable_files_changed += 1
-        entry = files.get(path)
-        if entry is None:
+        if (entry := files.get(path)) is None:
             continue  # not coverage.py's concern: a test, a workflow, a doc
         measured_files_changed += 1
         measured_files.append(path)
         executed = set(entry['executed_lines'])
         missing = set(entry['missing_lines'])
         uncovered: list[int] = []
+        append_uncovered = uncovered.append
         for lineno in sorted(lines):
             if lineno in executed:
                 total += 1
                 covered += 1
             elif lineno in missing:
                 total += 1
-                uncovered.append(lineno)
+                append_uncovered(lineno)
             # else: not an executable statement, outside both lists
         if uncovered:
             uncovered_by_file.append((path, uncovered))
@@ -157,7 +161,7 @@ def _file_link(repo: str, ref: str, path: str) -> str:
     return f'[`{path}`]({_blob_url(repo, ref, path)})'
 
 
-def _line_runs(lines: list[int]) -> list[tuple[int, int]]:
+def _line_runs(lines: Iterable[int]) -> list[tuple[int, int]]:
     """Group sorted line numbers into runs of consecutive ones, as (first, last)."""
     runs: list[tuple[int, int]] = []
     for line in lines:
@@ -168,7 +172,7 @@ def _line_runs(lines: list[int]) -> list[tuple[int, int]]:
     return runs
 
 
-def _uncovered_item(repo: str, ref: str, path: str, lines: list[int]) -> str:
+def _uncovered_item(repo: str, ref: str, path: str, lines: Iterable[int]) -> str:
     """Render one file's uncovered changed lines as a single list item.
 
     Each link is labeled with the line or range it opens. Labeling every link
@@ -178,14 +182,17 @@ def _uncovered_item(repo: str, ref: str, path: str, lines: list[int]) -> str:
     Returns:
         The item, with a link to the file and one to each run of lines.
     """
-    links = []
-    for first, last in _line_runs(lines):
-        label = f'L{first}' if first == last else f'L{first}-L{last}'
-        links.append(f'[{label}]({_blob_url(repo, ref, path, f"#{label}")})')
+    labels = (
+        f'L{first}' if first == last else f'L{first}-L{last}'
+        for first, last in _line_runs(lines)
+    )
+    links = (
+        f'[{label}]({_blob_url(repo, ref, path, f"#{label}")})' for label in labels
+    )
     return f'- {_file_link(repo, ref, path)}: {", ".join(links)}'
 
 
-def _statement_percent(summary: dict[str, Any]) -> float:
+def _statement_percent(summary: Mapping[str, Any]) -> float:
     """Return the share of statements that ran, as a percentage.
 
     Not coverage.py's ``percent_covered``: with branch coverage on, that figure
@@ -199,7 +206,7 @@ def _statement_percent(summary: dict[str, Any]) -> float:
     return (total - missing) / total * 100
 
 
-def _rank(files: dict[str, Any]) -> list[tuple[str, Any]]:
+def _rank(files: Mapping[str, Any]) -> list[tuple[str, Any]]:
     """Order files by uncovered line *count*, descending.
 
     Never by percentage: a 0%-covered five-line file is worth less attention
@@ -218,7 +225,7 @@ def _rank(files: dict[str, Any]) -> list[tuple[str, Any]]:
     return ranked
 
 
-def _metrics_table(summary: dict[str, Any]) -> list[str]:
+def _metrics_table(summary: Mapping[str, Any]) -> Iterator[str]:
     """Render the two metrics coverage.py actually has -- no `functions` row.
 
     v8-based tools report statements, branches, functions, and lines as four
@@ -226,23 +233,23 @@ def _metrics_table(summary: dict[str, Any]) -> list[str]:
     statement on it, and has no function-level metric at all. Reporting a
     metric this tool cannot compute would be a claim nothing here checked.
 
-    Returns:
+    Yields:
         The lines of the table, with a row for branches if they were measured.
     """
-    out = ['| Metric | Covered | Total | % |', '| --- | ---: | ---: | ---: |']
+    yield '| Metric | Covered | Total | % |'
+    yield '| --- | ---: | ---: | ---: |'
     covered = summary['num_statements'] - summary['missing_lines']
     pct = _statement_percent(summary)
-    out.append(f'| Statements | {covered} | {summary["num_statements"]} | {pct:.1f}% |')
+    yield f'| Statements | {covered} | {summary["num_statements"]} | {pct:.1f}% |'
     if 'num_branches' in summary:
         b_covered = summary.get('covered_branches', 0)
         b_total = summary.get('num_branches', 0)
         b_pct = (b_covered / b_total * 100) if b_total else 0.0
-        out.append(f'| Branches | {b_covered} | {b_total} | {b_pct:.1f}% |')
-    return out
+        yield f'| Branches | {b_covered} | {b_total} | {b_pct:.1f}% |'
 
 
 def render_report(
-    coverage: dict[str, Any], diff: DiffCoverage | None, *, repo: str, ref: str
+    coverage: Mapping[str, Any], diff: DiffCoverage | None, *, repo: str, ref: str
 ) -> str:
     """Render the full Markdown coverage report.
 
@@ -307,8 +314,7 @@ def render_report(
             )
         lines.append('')
 
-    worst = _rank(files)[:_WORST_FILE_COUNT]
-    if worst:
+    if worst := _rank(files)[:_WORST_FILE_COUNT]:
         lines.append('<details><summary>Repository-wide</summary>')
         lines.append('')
         if has_diff:
@@ -348,7 +354,7 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     """Render the report to `--out`, and to stdout when not running under Actions."""
     args = _build_parser().parse_args(argv)
 
