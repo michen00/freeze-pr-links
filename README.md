@@ -35,7 +35,7 @@ jobs:
     if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     steps:
-      - uses: michen00/freeze-pr-links@v0.1.2
+      - uses: michen00/freeze-pr-links@v0.2.0
 ```
 
 To freeze a pull request that merged before the workflow existed, add a `workflow_dispatch` trigger with a `pr_number` input, let the job's `if:` also accept `github.event_name == 'workflow_dispatch'`, and pass the number as `pr-number: ${{ github.event.pull_request.number || inputs.pr_number }}`. This repository's own [workflow](.github/workflows/freeze-pr-links.yml) does that.
