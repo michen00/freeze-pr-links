@@ -308,6 +308,43 @@ def test_a_fenced_code_block_is_left_alone() -> None:
     assert freeze(body).body == body
 
 
+@pytest.mark.parametrize('closing', ('```', '`````', '```  \t', '   ```'))
+def test_a_link_after_a_closed_fence_is_still_frozen(closing: str) -> None:
+    """A closing fence may be longer, indented, or followed by spaces and tabs."""
+    sample = f'```text\n{url(HEAD_REF, "README.md")}\n{closing}\n'
+    result = freeze(f'{sample}{url(HEAD_REF, "docs", kind="tree")}\n')
+    assert result.body == f'{sample}{url(HEAD_SHA, "docs", kind="tree")}\n'
+
+
+@pytest.mark.parametrize(
+    'line',
+    ('``` ```', '```\xa0', '```\x0c', '``` text', 'a\u2028```', 'a\x0b```'),
+    ids=ascii,
+)
+def test_a_line_that_closes_no_fence_leaves_the_sample_alone(line: str) -> None:
+    """Only a run of the fence's own character, alone on its line, closes the fence."""
+    sample = f'```text\n{line}\n{url(HEAD_REF, "README.md")}\n```\n'
+    result = freeze(f'{sample}{url(HEAD_REF, "docs", kind="tree")}\n')
+    assert result.body == f'{sample}{url(HEAD_SHA, "docs", kind="tree")}\n'
+
+
+def test_a_tilde_fence_may_hold_a_backtick_in_its_info_string() -> None:
+    """Only a backtick fence rules out a backtick after its opening run."""
+    body = f'~~~ `text`\n{url(HEAD_REF, "README.md")}\n~~~\n'
+    assert freeze(body).body == body
+
+
+@pytest.mark.parametrize(
+    'line',
+    ('```x``` is a span', '``` x ` y', 'a\u2028```', 'a\x0b```', 'a\x85~~~'),
+    ids=ascii,
+)
+def test_a_line_that_opens_no_fence_leaves_later_links_live(line: str) -> None:
+    """Text that only resembles an opening fence protects nothing after it."""
+    result = freeze(f'{line}\n\n{url(HEAD_REF, "README.md")}\n')
+    assert result.body == f'{line}\n\n{url(HEAD_SHA, "README.md")}\n'
+
+
 def test_an_inline_code_span_is_left_alone() -> None:
     """A backticked URL is a sample too."""
     body = f'Write `{url(HEAD_REF, "README.md")}` in the body.'
@@ -545,6 +582,23 @@ def test_the_cli_reports_which_links_were_normalized(
     assert (
         body_file.read_text(encoding='utf-8')
         == f'[docs]({url(HEAD_SHA, "docs", kind="tree")})\n'
+    )
+
+
+def test_the_cli_reads_one_path_per_newline(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A path may hold a character that Unicode, though not git, calls a line break."""
+    path = 'docs/a\u2028b.md'
+    body_file, argv = cli_argv(tmp_path, f'[R]({url(HEAD_REF, "docs/a%E2%80%A8b.md")})')
+    files_file = Path(argv[argv.index('--files-from') + 1])
+    files_file.write_text(f'README.md\n{path}\n', encoding='utf-8')
+
+    assert main(argv) == 0
+    assert json.loads(capsys.readouterr().out)['rewritten'] == [path]
+    assert (
+        body_file.read_text(encoding='utf-8')
+        == f'[R]({url(HEAD_SHA, "docs/a%E2%80%A8b.md")})'
     )
 
 
