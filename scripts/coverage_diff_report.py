@@ -28,7 +28,10 @@ import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 __all__ = [
     'DiffCoverage',
@@ -178,10 +181,13 @@ def _uncovered_item(repo: str, ref: str, path: str, lines: list[int]) -> str:
     Returns:
         The item, with a link to the file and one to each run of lines.
     """
-    links = []
-    for first, last in _line_runs(lines):
-        label = f'L{first}' if first == last else f'L{first}-L{last}'
-        links.append(f'[{label}]({_blob_url(repo, ref, path, f"#{label}")})')
+    labels = (
+        f'L{first}' if first == last else f'L{first}-L{last}'
+        for first, last in _line_runs(lines)
+    )
+    links = (
+        f'[{label}]({_blob_url(repo, ref, path, f"#{label}")})' for label in labels
+    )
     return f'- {_file_link(repo, ref, path)}: {", ".join(links)}'
 
 
@@ -218,7 +224,7 @@ def _rank(files: dict[str, Any]) -> list[tuple[str, Any]]:
     return ranked
 
 
-def _metrics_table(summary: dict[str, Any]) -> list[str]:
+def _metrics_table(summary: dict[str, Any]) -> Iterator[str]:
     """Render the two metrics coverage.py actually has -- no `functions` row.
 
     v8-based tools report statements, branches, functions, and lines as four
@@ -226,19 +232,19 @@ def _metrics_table(summary: dict[str, Any]) -> list[str]:
     statement on it, and has no function-level metric at all. Reporting a
     metric this tool cannot compute would be a claim nothing here checked.
 
-    Returns:
+    Yields:
         The lines of the table, with a row for branches if they were measured.
     """
-    out = ['| Metric | Covered | Total | % |', '| --- | ---: | ---: | ---: |']
+    yield '| Metric | Covered | Total | % |'
+    yield '| --- | ---: | ---: | ---: |'
     covered = summary['num_statements'] - summary['missing_lines']
     pct = _statement_percent(summary)
-    out.append(f'| Statements | {covered} | {summary["num_statements"]} | {pct:.1f}% |')
+    yield f'| Statements | {covered} | {summary["num_statements"]} | {pct:.1f}% |'
     if 'num_branches' in summary:
         b_covered = summary.get('covered_branches', 0)
         b_total = summary.get('num_branches', 0)
         b_pct = (b_covered / b_total * 100) if b_total else 0.0
-        out.append(f'| Branches | {b_covered} | {b_total} | {b_pct:.1f}% |')
-    return out
+        yield f'| Branches | {b_covered} | {b_total} | {b_pct:.1f}% |'
 
 
 def render_report(
