@@ -248,9 +248,9 @@ def test_uncovered_ranking_orders_by_count_not_percentage() -> None:
 def test_a_file_link_is_a_plain_branch_relative_link() -> None:
     """Links are written in the branch form, never pinned to a SHA here.
 
-    `pr-link-freeze` pins any surviving head-branch link to the merge SHA once
-    the pull request lands; duplicating that here would fight the one
-    mechanism this repository already has for it.
+    This repository's own action pins any surviving head-branch link to the
+    head SHA once the pull request merges; doing it here as well would compete
+    with it.
     """
     diff = diff_coverage({'pkg/a.py': {3}}, COVERAGE)
     report = render_report(COVERAGE, diff, repo='o/r', ref='my-branch')
