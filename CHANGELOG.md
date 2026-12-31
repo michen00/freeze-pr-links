@@ -6,6 +6,19 @@ All notable changes will be documented in this file. See [conventional commits](
 
 The format is based on [Keep a Changelog](https://keepachangelog.com) and this project adheres to [Semantic Versioning](https://semver.org).
 
+## [0.2.1](https://github.com/michen00/freeze-pr-links/compare/v0.2.0..v0.2.1) - 2026-12-31
+
+### 🐛 Fixes
+
+- handle any character in a commit subject ([#113](https://github.com/michen00/freeze-pr-links/issues/113)) - ([3afe178](https://github.com/michen00/freeze-pr-links/commit/3afe178383a52d0fc20c69d6788b93a385073284)) - [@michen00](https://github.com/michen00)
+- read coverage diffs as git writes them ([#111](https://github.com/michen00/freeze-pr-links/issues/111)) - ([48bfaf1](https://github.com/michen00/freeze-pr-links/commit/48bfaf1df4522c8611b626f22eb809d29c7930a3)) - [@michen00](https://github.com/michen00)
+- reject values that end in a newline ([#110](https://github.com/michen00/freeze-pr-links/issues/110)) - ([a7d660b](https://github.com/michen00/freeze-pr-links/commit/a7d660b1886b4d2d28d2d4f57132cb456c8eba93)) - [@michen00](https://github.com/michen00)
+- read code fences as CommonMark does ([#109](https://github.com/michen00/freeze-pr-links/issues/109)) - ([4ca0fbe](https://github.com/michen00/freeze-pr-links/commit/4ca0fbee0c50a0c5e434d4e5d6bb9941fa2f3e53)) - [@michen00](https://github.com/michen00)
+
+### 👥 Contributors
+
+- [@michen00](https://github.com/michen00) | [Michael I Chen](mailto:michen00.github@gmail.com)
+
 ## [0.2.0](https://github.com/michen00/freeze-pr-links/compare/v0.1.2..v0.2.0) - 2026-12-31
 
 ### ✨ Features
